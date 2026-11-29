@@ -20,7 +20,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from time import perf_counter_ns
+from time import monotonic, perf_counter_ns
 
 import numpy as np
 
@@ -638,6 +638,46 @@ def _inference_command():
     return [sys.executable, "-m", "ab.bot.port", "--ros-args"]
 
 
+def _wait_for_inference_readiness(inference_process, ready_topic, timeout):
+    ready_command = [
+        "ros2", "topic", "echo", "--once", ready_topic,
+        "std_msgs/msg/Bool", "--qos-durability", "transient_local",
+    ]
+    print(f"[WAIT] Waiting for inference readiness on {ready_topic}", flush=True)
+    deadline = monotonic() + timeout
+    with subprocess.Popen(
+        ready_command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    ) as ready_process:
+        try:
+            while True:
+                status = inference_process.poll()
+                if status is not None:
+                    return f"Inference process exited before camera startup (status {status})"
+                remaining = deadline - monotonic()
+                if remaining <= 0:
+                    return (
+                        f"Inference node did not become ready within the readiness timeout "
+                        f"on {ready_topic}"
+                    )
+                try:
+                    stdout, stderr = ready_process.communicate(timeout=min(0.1, remaining))
+                except subprocess.TimeoutExpired:
+                    continue
+                status = inference_process.poll()
+                if status is not None:
+                    return f"Inference process exited before camera startup (status {status})"
+                if ready_process.returncode != 0 or "data: true" not in stdout.lower():
+                    detail = (stderr or stdout).strip()
+                    return (
+                        f"Could not confirm inference readiness on {ready_topic}: "
+                        f"{detail or 'no true readiness message received'}"
+                    )
+                return None
+        finally:
+            if ready_process.poll() is None:
+                ready_process.kill()
+
+
 def _camera_emulator_command(args):
     from ament_index_python.packages import get_package_prefix
 
@@ -961,6 +1001,10 @@ def _merge_profile(model_name, args, profile):
         record["error_message"] = None
 
     _write_nn_stat_exports(path, model_name, record)
+    if not record["valid"]:
+        reasons = record["inference_validation_errors"] + performance_quality_errors
+        detail = "; ".join(dict.fromkeys(reasons)) or record["error_message"]
+        print(f"[FAIL] {model_name}: {detail} (report: {path})", flush=True)
     return record["valid"]
 
 
@@ -1106,38 +1150,11 @@ def _run_model(model_path, model_name, args):
         # subscription, then publishes a transient-local ready signal.
         inference_process = subprocess.Popen(command)
         if args.emulate_camera and args.measurement_mode == "frame":
-            ready_command = [
-                "ros2", "topic", "echo", "--once", args.ready_topic,
-                "std_msgs/msg/Bool", "--qos-durability", "transient_local",
-            ]
-            print(
-                f"[WAIT] Waiting for inference readiness on {args.ready_topic}",
-                flush=True,
+            readiness_error = _wait_for_inference_readiness(
+                inference_process, args.ready_topic, min(30.0, args.model_timeout)
             )
-            try:
-                ready_result = subprocess.run(
-                    ready_command,
-                    capture_output=True,
-                    text=True,
-                    timeout=min(30.0, args.model_timeout),
-                    check=False,
-                )
-            except subprocess.TimeoutExpired as error:
-                return (
-                    f"Inference node did not become ready within the readiness timeout "
-                    f"on {args.ready_topic}"
-                )
-            if ready_result.returncode != 0 or "data: true" not in ready_result.stdout.lower():
-                detail = (ready_result.stderr or ready_result.stdout).strip()
-                return (
-                    f"Could not confirm inference readiness on {args.ready_topic}: "
-                    f"{detail or 'no true readiness message received'}"
-                )
-            if inference_process.poll() is not None:
-                return (
-                    f"Inference process exited before camera startup "
-                    f"(status {inference_process.returncode})"
-                )
+            if readiness_error is not None:
+                return readiness_error
             camera_command = _camera_emulator_command(args)
             if args.camera_cpu_affinity_cpus:
                 camera_command = [

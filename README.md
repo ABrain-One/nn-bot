@@ -67,14 +67,25 @@ package, the runtime extras are `pip install '.[cpu]'` and
 
 ### NN-Dataset setup
 
-Install the dataset dependencies. The second command switches PyTorch and
-torchvision to CPU wheels for a CPU-only machine. For GPU validation, use a
-CUDA-enabled PyTorch build.
+Install the dataset dependencies together so pip resolves PyTorch,
+torchvision, and NumPy against NN-Dataset's requirements. On a CPU-only machine,
+include the PyTorch CPU wheel index.
 
 ```bash
-python -m pip install -r requirements-dataset.txt
-python -m pip install --force-reinstall torch torchvision \
-    --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements-dataset.txt \
+    --extra-index-url https://download.pytorch.org/whl/cpu
+```
+
+On a CUDA machine, run `python -m pip install -r requirements-dataset.txt` and
+use a CUDA-enabled PyTorch build compatible with your NN-Dataset version.
+
+If ROS Humble reports `_ARRAY_API not found` or
+`numpy.core.multiarray failed to import` from `cv_bridge` or OpenCV, restore
+the project's NumPy 1.x and `ml-dtypes` versions in the active virtual
+environment.
+
+```bash
+python -m pip install 'numpy>=1.24.4,<2' 'ml-dtypes>=0.5.4,<0.6'
 ```
 
 The pipeline loads model classes from a checkout of NN-Dataset and fetches
@@ -314,8 +325,9 @@ and `onnxruntime_cuda_output_download_ns`.
 - **System load.** The GPU preflight checks for more than 20% utilization or
   memory use. Change the limits with `--gpu-utilization-limit` and
   `--gpu-memory-limit-percent`. With the default `--gpu-busy-policy warn`, the
-  run continues and records the warning. Use `--gpu-busy-policy fail` to skip
-  profiling on a busy GPU. The report includes per-core CPU frequency and load,
+  run continues and saves a report that flags the measurement as invalid.
+  Use `--gpu-busy-policy fail` to skip profiling on a busy GPU.
+  The report includes per-core CPU frequency and load,
   and can flag a `powersave` governor or a temperature of 85 °C or higher.
   If you request `--realtime-priority` or `--lock-memory`, check the report to
   see whether the OS granted it.
@@ -335,20 +347,27 @@ cpupower frequency-info --governors
 cpupower frequency-info --policy
 ```
 
-If `performance` is available, you can set it for the benchmark.
+If `performance` is available and every CPU policy currently uses
+`powersave`, run this block in Bash from the activated virtual environment.
+It restores `powersave` when the block exits.
 
 ```bash
-sudo cpupower frequency-set --governor performance
+(
+    sudo cpupower frequency-set --governor performance || exit
+    trap 'sudo cpupower frequency-set --governor powersave' EXIT
+    python -m ab.bot.dataset_pipeline --model AirNet \
+        --dataset cifar-10 --emulate-camera --camera-rate-hz 30
+)
 ```
 
-Verify the governor on each CPU policy.
+Check the governor on each CPU policy before and after the run.
 
 ```bash
 grep -H . /sys/devices/system/cpu/cpufreq/policy*/scaling_governor
 ```
 
-After the run, put the original governor back. Restore each policy
-individually if they used different governors.
+If the CPU policies started with different governors, restore each policy
+individually after the run.
 
 ## MobileNetV3 convolution and batch normalization experiment
 

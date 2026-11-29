@@ -2,10 +2,12 @@ import unittest
 import json
 import csv
 import importlib
+import subprocess
 from pathlib import Path
 from types import SimpleNamespace
 from tempfile import TemporaryDirectory
 import socket
+from unittest.mock import Mock, patch
 
 import numpy as np
 
@@ -17,6 +19,7 @@ from ab.bot.dataset_pipeline import (
 	_has_complete_record,
 	_merge_profile,
 	_replace_adaptive_avg_pools,
+	_wait_for_inference_readiness,
 	_write_nn_stat_exports,
 	assess_gpu_load,
 	infer_shapes,
@@ -222,6 +225,22 @@ class DatasetPipelineTests(unittest.TestCase):
 
 	def test_pipeline_uses_current_python_for_ros_node(self):
 		self.assertEqual(_inference_command()[1:], ["-m", "ab.bot.port", "--ros-args"])
+
+	@patch("ab.bot.dataset_pipeline.subprocess.Popen")
+	def test_readiness_wait_ends_when_inference_exits(self, popen):
+		ready_process = popen.return_value.__enter__.return_value
+		ready_process.communicate.side_effect = subprocess.TimeoutExpired("ros2", 0.1)
+		ready_process.poll.return_value = None
+		inference_process = Mock()
+		inference_process.poll.side_effect = [None, 1]
+
+		self.assertEqual(
+			_wait_for_inference_readiness(inference_process, "/nn_bot/ready", 30.0),
+			"Inference process exited before camera startup (status 1)",
+		)
+		ready_process.communicate.assert_called_once_with(timeout=0.1)
+		ready_process.kill.assert_called_once_with()
+		popen.return_value.__exit__.assert_called_once()
 
 	def test_camera_timeout_has_actionable_failure_message(self):
 		from ab.bot.runtime import CAMERA_DATA_TIMEOUT_EXIT_CODE
