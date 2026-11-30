@@ -5,6 +5,7 @@ import json
 import os
 import time
 
+import numpy as np
 import pytest
 
 from ab.bot.frame_trace import (
@@ -52,11 +53,22 @@ def test_ros_frame_trace_reports_injected_drops_and_deadline_misses(tmp_path):
     from sensor_msgs.msg import Image
     from std_msgs.msg import Float32MultiArray
 
+    from ab.bot.inference import InferenceEngine, prepare_onnx_providers
     from ab.bot.port import InferenceNode
 
     model = tmp_path / "frame_trace.onnx"
     inference_log = tmp_path / "inference.jsonl"
     _write_test_model(model)
+    standalone = InferenceEngine(
+        model, onnx_execution_mode="cpu", providers=prepare_onnx_providers("cpu"),
+        onnx_num_threads=1,
+    )
+    expected_outputs = {}
+    for index in (0, 2, 3, 5, 6):
+        rgb = np.full((8, 8, 3), index, dtype=np.uint8)
+        output, _, _, _ = standalone.run_image(rgb)
+        np.testing.assert_allclose(output, index / 255, atol=1e-7)
+        expected_outputs[index] = output.ravel()
     deadline_ns = 500_000_000
     delayed = {3, 5}
     namespace = f"/nn_bot_trace_test_{os.getpid()}"
@@ -106,7 +118,9 @@ def test_ros_frame_trace_reports_injected_drops_and_deadline_misses(tmp_path):
         def receive(output):
             received_ns = fixture.get_clock().now().nanoseconds
             key = output_frame_key(output)
-            results.append(frames_by_key[key])
+            index = frames_by_key[key]
+            np.testing.assert_array_equal(output.data, expected_outputs[index])
+            results.append(index)
             record_receipt(receipt_log, output, received_ns)
 
         fixture.create_subscription(Image, source_topic, relay, 10)

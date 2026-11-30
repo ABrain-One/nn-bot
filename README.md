@@ -474,6 +474,36 @@ from the trace summary to see what happened at the listener. The node saves
 its timing report after the configured number of inferences and keeps
 tracing. The trace summary covers the source rows you ask it to score.
 
+### Compare with standalone inference
+
+Run the same model and synthetic RGB sequence without ROS to get a workstation
+baseline. The standalone command uses the same preprocessing, ONNX Runtime
+settings, and output processing as the ROS node. It needs the Python runtime
+dependencies from [Setup](#setup).
+
+For the folded model above, use the same `MODEL_DIR` and `RUN_DIR`. In the ROS
+inference command, set `warmup_runs:=30` and `iterations:=200` so both reports
+score source rows 31 through 230. Check that all 30 warm-up frames reached the
+inference node. Save the standalone report after stopping the ROS processes.
+
+```bash
+python -m ab.bot.standalone \
+    --model "$MODEL_DIR/folded/MobileNetV3.onnx" \
+    --preprocessing-manifest "$MODEL_DIR/unfused/cifar-10/MobileNetV3.preprocess.json" \
+    --onnx-provider cpu --onnx-num-threads 1 \
+    --width 160 --height 120 --frame-rate-hz 30 \
+    --warmup-runs 30 --iterations 200 --deadline-ms 33 \
+    > "$RUN_DIR/standalone.json"
+```
+
+Compare `onnxruntime_latency_ns` in both reports to check whether inference
+timing changed. Compare the standalone `frame_to_result_latency_ns` with
+`camera_to_consumer_latency_ns` from the ROS trace summary to see the effect
+of the full ROS delivery path. Use the same deadline and source frame window
+for both. Standalone replay processes every frame in order. Its
+`scheduled_to_result_latency_ns` also captures time spent falling behind the
+requested cadence. The ROS trace counts missing results as deadline misses.
+
 ### Trace a replay or a physical camera
 
 To match a result to its source frame, use `--trace-output-frames` in the

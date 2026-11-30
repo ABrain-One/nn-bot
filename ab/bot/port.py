@@ -22,6 +22,7 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, Float32MultiArray, MultiArrayDimension
 
 from ab.bot.frame_trace import frame_key, tag_output, write_observation
+from ab.bot.inference import InferenceEngine, model_preprocessing, prepare_onnx_providers
 from ab.bot.runtime import (
     CAMERA_DATA_TIMEOUT_EXIT_CODE,
     CpuTelemetryMonitor,
@@ -33,12 +34,9 @@ from ab.bot.runtime import (
     dropped_frames_within_tolerance,
     get_cpu_affinity,
     header_to_publish_latency_ns,
-    load_preprocessing_manifest,
     message_stamp_ns,
     measurement_condition_warnings,
-    preprocess_image,
     process_model_output,
-    resolve_onnx_providers,
     sample_cpu_frequencies,
     sample_gpus,
     sample_temperatures,
@@ -173,31 +171,11 @@ class InferenceNode(Node):
         configured_manifest_path = str(
             self.get_parameter("preprocessing_manifest").value
         ).strip()
-        if configured_manifest_path:
-            manifest_path = Path(configured_manifest_path).expanduser()
-            if not manifest_path.is_file():
-                raise FileNotFoundError(
-                    f"Preprocessing manifest not found: {manifest_path}"
-                )
-        else:
-            manifest_path = model_path.with_suffix(".preprocess.json")
-        self.preprocessing_manifest = (
-            load_preprocessing_manifest(manifest_path)
-            if manifest_path.is_file()
-            else None
-        )
-        self.preprocessing_manifest_path = (
-            manifest_path if self.preprocessing_manifest is not None else None
+        manifest_path = Path(configured_manifest_path).expanduser() if configured_manifest_path else None
+        self.preprocessing_manifest, self.preprocessing_manifest_path = model_preprocessing(
+            model_path, manifest_path
         )
         self.results_dir = Path(self.get_parameter("results_dir").value).expanduser()
-        if (
-            self.preprocessing_manifest is not None
-            and self.preprocessing_manifest.get("model") not in (None, model_path.stem)
-        ):
-            raise ValueError(
-                f"Preprocessing manifest model {self.preprocessing_manifest['model']!r} "
-                f"does not match ONNX model {model_path.stem!r}"
-            )
         configured_dataset = str(self.get_parameter("dataset").value)
         if (
             self.preprocessing_manifest is not None
@@ -273,24 +251,16 @@ class InferenceNode(Node):
             self.get_parameter("onnx_execution_mode").value
         ).lower()
         configured_providers = list(self.get_parameter("providers").value)
-        available_providers = ort.get_available_providers()
-        providers = resolve_onnx_providers(
-            onnx_execution_mode,
-            available_providers,
-            configured_providers=configured_providers,
-        )
+        providers = prepare_onnx_providers(onnx_execution_mode, configured_providers)
 
         self.cpu_frequencies_before = sample_cpu_frequencies()
         self.temperatures_before = sample_temperatures()
-        if "CUDAExecutionProvider" in providers and hasattr(ort, "preload_dlls"):
-            ort.preload_dlls()
         gpu_preflight_snapshot = sample_gpus()
         gpu_preflight = assess_gpu_load(
             gpu_preflight_snapshot,
             utilization_limit=gpu_utilization_limit,
             memory_limit_percent=gpu_memory_limit_percent,
         )
-        session_options = ort.SessionOptions()
         self.enable_onnx_profiling = bool(
             self.get_parameter("enable_onnx_profiling").value
         )
@@ -302,105 +272,6 @@ class InferenceNode(Node):
                 "onnxruntime_profile_"
                 + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
             )
-            session_options.enable_profiling = True
-            session_options.profile_file_prefix = str(profile_prefix)
-        if onnx_execution_mode == "cuda":
-            session_options.add_session_config_entry(
-                "session.disable_cpu_ep_fallback", "1"
-            )
-        onnx_num_threads = int(self.get_parameter("onnx_num_threads").value)
-        if onnx_num_threads > 0:
-            session_options.intra_op_num_threads = onnx_num_threads
-            session_options.inter_op_num_threads = 1
-        allow_spinning = bool(self.get_parameter("allow_spinning").value)
-        session_options.add_session_config_entry(
-            "session.disable_spinning",
-            "1" if not allow_spinning else "0",
-        )
-        self.cuda_stream = None
-        self.cuda_io_binding = bool(self.get_parameter("cuda_io_binding").value)
-        session_providers = providers
-        if self.cuda_io_binding:
-            if onnx_execution_mode != "cuda":
-                raise ValueError("cuda_io_binding requires onnx_execution_mode=cuda")
-            import torch
-
-            if not torch.cuda.is_available():
-                raise RuntimeError("cuda_io_binding requires CUDA-enabled PyTorch")
-            self.cuda_device_id = torch.cuda.current_device()
-            self.cuda_stream = torch.cuda.Stream(device=self.cuda_device_id)
-            self.cuda_start = torch.cuda.Event(enable_timing=True)
-            self.cuda_end = torch.cuda.Event(enable_timing=True)
-            session_providers = [(
-                "CUDAExecutionProvider",
-                {
-                    "device_id": self.cuda_device_id,
-                    "user_compute_stream": str(self.cuda_stream.cuda_stream),
-                },
-            )]
-        self.session = ort.InferenceSession(
-            str(model_path), sess_options=session_options, providers=session_providers
-        )
-        active_providers = self.session.get_providers()
-        expected_provider = {
-            "cpu": "CPUExecutionProvider",
-            "cuda": "CUDAExecutionProvider",
-        }.get(onnx_execution_mode)
-        if expected_provider and expected_provider not in active_providers:
-            raise RuntimeError(
-                f"Strict ONNX {onnx_execution_mode.upper()} mode requested "
-                f"{expected_provider}, but the session activated {active_providers}"
-            )
-        self.onnx_execution_mode = onnx_execution_mode
-        self.onnx_requested_providers = providers
-        self.gpu_preflight_snapshot = gpu_preflight_snapshot
-        self.gpu_preflight = gpu_preflight
-        self.onnxruntime_profile_prefix = profile_prefix
-        if "CUDAExecutionProvider" in providers and "CUDAExecutionProvider" not in active_providers:
-            self.get_logger().warning(
-                "CUDAExecutionProvider was requested but did not initialize; "
-                f"active providers: {', '.join(active_providers)}"
-            )
-        self.model_input = self.session.get_inputs()[0]
-        self.cuda_stream_latencies_ns = []
-        self.cuda_input_upload_latencies_ns = []
-        self.cuda_output_download_latencies_ns = []
-        self.cuda_device_input = None
-        self.cuda_input_signature = None
-        if self.cuda_io_binding:
-            self.session.disable_fallback()
-            self.cuda_binding = self.session.io_binding()
-            self.cuda_run_options = ort.RunOptions()
-            self.cuda_run_options.add_run_config_entry(
-                "disable_synchronize_execution_providers", "1"
-            )
-            model_outputs = self.session.get_outputs()
-            self.cuda_output_names = [output.name for output in model_outputs]
-            self.cuda_dynamic_outputs = any(
-                output.shape is None
-                or any(not isinstance(dimension, int) for dimension in output.shape)
-                for output in model_outputs
-            )
-            for name in self.cuda_output_names:
-                self.cuda_binding.bind_output(name, "cuda", self.cuda_device_id)
-        input_type = str(self.model_input.type)
-        numpy_dtype = {
-            "tensor(float)": np.float32,
-            "tensor(float16)": np.float16,
-            "tensor(double)": np.float64,
-            "tensor(int32)": np.int32,
-            "tensor(int64)": np.int64,
-            "tensor(uint8)": np.uint8,
-            "tensor(int8)": np.int8,
-        }.get(input_type, np.float32)
-        self.saturated_model_tensor = np.zeros(
-            tuple(
-                dimension if isinstance(dimension, int) and dimension > 0 else 1
-                for dimension in self.model_input.shape
-            ),
-            dtype=numpy_dtype,
-        )
-        self.model_path = model_path
         self.input_scale = float(self.get_parameter("input_scale").value)
         self.input_mean = list(
             self.get_parameter_or(
@@ -414,12 +285,53 @@ class InferenceNode(Node):
                 Parameter("input_std", Parameter.Type.DOUBLE_ARRAY, []),
             ).value
         )
-        if self.preprocessing_manifest is not None:
-            preprocess_image(
-                np.zeros((1, 1, 3), dtype=np.uint8),
-                self.model_input.shape,
-                operations=self.preprocessing_manifest["operations"],
+        self.cuda_io_binding = bool(self.get_parameter("cuda_io_binding").value)
+        self.engine = InferenceEngine(
+            model_path,
+            onnx_execution_mode=onnx_execution_mode,
+            providers=providers,
+            onnx_num_threads=int(self.get_parameter("onnx_num_threads").value),
+            preprocessing_manifest=self.preprocessing_manifest,
+            input_scale=self.input_scale,
+            input_mean=self.input_mean,
+            input_std=self.input_std,
+            output_normalization=self.output_normalization,
+            allow_spinning=self.allow_spinning,
+            cuda_io_binding=self.cuda_io_binding,
+            profile_prefix=profile_prefix,
+        )
+        active_providers = self.engine.session.get_providers()
+        self.onnx_execution_mode = onnx_execution_mode
+        self.onnx_requested_providers = providers
+        self.gpu_preflight_snapshot = gpu_preflight_snapshot
+        self.gpu_preflight = gpu_preflight
+        self.onnxruntime_profile_prefix = profile_prefix
+        if "CUDAExecutionProvider" in providers and "CUDAExecutionProvider" not in active_providers:
+            self.get_logger().warning(
+                "CUDAExecutionProvider was requested but did not initialize; "
+                f"active providers: {', '.join(active_providers)}"
             )
+        self.cuda_stream_latencies_ns = []
+        self.cuda_input_upload_latencies_ns = []
+        self.cuda_output_download_latencies_ns = []
+        input_type = str(self.engine.model_input.type)
+        numpy_dtype = {
+            "tensor(float)": np.float32,
+            "tensor(float16)": np.float16,
+            "tensor(double)": np.float64,
+            "tensor(int32)": np.int32,
+            "tensor(int64)": np.int64,
+            "tensor(uint8)": np.uint8,
+            "tensor(int8)": np.int8,
+        }.get(input_type, np.float32)
+        self.saturated_model_tensor = np.zeros(
+            tuple(
+                dimension if isinstance(dimension, int) and dimension > 0 else 1
+                for dimension in self.engine.model_input.shape
+            ),
+            dtype=numpy_dtype,
+        )
+        self.model_path = model_path
         self.warmup_runs = max(0, int(self.get_parameter("warmup_runs").value))
         self.warmup_convergence_window = max(
             0,
@@ -590,7 +502,7 @@ class InferenceNode(Node):
             warming_up = self.warming_up()
             if not warming_up and not self.cpu_telemetry_monitor.started:
                 self.start_measurement()
-            outputs, elapsed_ns, cuda_timings = self.run_inference(
+            outputs, elapsed_ns, cuda_timings = self.engine.run_tensor(
                 self.saturated_model_tensor
             )
             if warming_up:
@@ -607,44 +519,6 @@ class InferenceNode(Node):
                     self.saturated_timer.cancel()
                     self.saturated_timer = None
                 self.finish_benchmark(self.saturated_model_tensor.shape, outputs[0].shape)
-
-    def run_inference(self, model_tensor):
-        started_ns = time.perf_counter_ns()
-        if self.cuda_stream is None:
-            outputs = self.session.run(None, {self.model_input.name: model_tensor})
-            return outputs, time.perf_counter_ns() - started_ns, None
-
-        host_input = np.ascontiguousarray(model_tensor)
-        signature = (host_input.shape, host_input.dtype)
-        if signature == self.cuda_input_signature:
-            self.cuda_device_input.update_inplace(host_input)
-        else:
-            device_input = ort.OrtValue.ortvalue_from_numpy(
-                host_input, "cuda", self.cuda_device_id
-            )
-            self.cuda_binding.bind_ortvalue_input(self.model_input.name, device_input)
-            self.cuda_device_input = device_input
-            self.cuda_input_signature = signature
-        if self.cuda_dynamic_outputs:
-            # ORT retains the previous output allocation in a reused binding.
-            self.cuda_binding.clear_binding_outputs()
-            for name in self.cuda_output_names:
-                self.cuda_binding.bind_output(name, "cuda", self.cuda_device_id)
-        self.cuda_binding.synchronize_inputs()
-        uploaded_ns = time.perf_counter_ns()
-        self.cuda_start.record(self.cuda_stream)
-        try:
-            self.session.run_with_iobinding(self.cuda_binding, self.cuda_run_options)
-        finally:
-            self.cuda_end.record(self.cuda_stream)
-            self.cuda_end.synchronize()
-        cuda_elapsed_ns = round(self.cuda_start.elapsed_time(self.cuda_end) * 1_000_000)
-        download_started_ns = time.perf_counter_ns()
-        outputs = self.cuda_binding.copy_outputs_to_cpu()
-        finished_ns = time.perf_counter_ns()
-        return outputs, finished_ns - started_ns, (
-            uploaded_ns - started_ns, cuda_elapsed_ns, finished_ns - download_started_ns
-        )
 
     def record_cuda_timings(self, timings):
         upload_ns, stream_ns, download_ns = timings
@@ -687,20 +561,7 @@ class InferenceNode(Node):
         try:
             pipeline_started_ns = time.perf_counter_ns()
             image = self.bridge.imgmsg_to_cv2(message, desired_encoding="rgb8")
-            model_tensor = preprocess_image(
-                image,
-                self.model_input.shape,
-                self.input_scale,
-                self.input_mean,
-                self.input_std,
-                operations=(
-                    self.preprocessing_manifest["operations"]
-                    if self.preprocessing_manifest is not None
-                    else None
-                ),
-            )
-            outputs, inference_elapsed_ns, cuda_timings = self.run_inference(model_tensor)
-            output = process_model_output(outputs[0], self.output_normalization)
+            output, input_shape, inference_elapsed_ns, cuda_timings = self.engine.run_image(image)
 
             message_out = Float32MultiArray()
             message_out.layout.dim = [
@@ -748,7 +609,7 @@ class InferenceNode(Node):
                 self.source_to_callback_latencies_ns.append(arrival_ros_ns - source_stamp_ns)
                 self.end_to_end_timestamp_frames += 1
             if self.measurement_complete():
-                self.finish_benchmark(model_tensor.shape, output.shape)
+                self.finish_benchmark(input_shape, output.shape)
         except Exception as error:
             self.failed_frames += 1
             self.last_frame_error = f"{type(error).__name__}: {error}"
@@ -921,10 +782,10 @@ class InferenceNode(Node):
             )
         performance_quality_errors = list(dict.fromkeys(performance_quality_errors))
         performance_measurement_valid = not performance_quality_errors
-        active_providers = self.session.get_providers()
+        active_providers = self.engine.session.get_providers()
         onnxruntime_profile = None
         if self.enable_onnx_profiling:
-            profile_path = self.session.end_profiling()
+            profile_path = self.engine.session.end_profiling()
             onnxruntime_profile = summarize_onnxruntime_profile(profile_path)
         record = {
             "model_name": self.model_path.stem,
@@ -1128,7 +989,7 @@ class InferenceNode(Node):
                 "cpu_telemetry": cpu_telemetry,
                 "onnxruntime_version": ort.__version__,
                 "onnx_num_threads": int(self.get_parameter("onnx_num_threads").value) or None,
-                "providers": self.session.get_providers(),
+                "providers": self.engine.session.get_providers(),
             },
         }
         record["warmup_runs"] = self.warmup_runs
