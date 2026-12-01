@@ -13,16 +13,23 @@ import onnxruntime as ort
 from onnx import AttributeProto, helper, numpy_helper
 
 
+ONNX_DOMAINS = ("", "ai.onnx")
+
+
 def fold_conv_batchnorm(model):
-    """Rewrite eligible top-level pairs in place and return the number folded."""
+    """Fold BatchNormalization into the preceding Conv and return the count."""
     graph = model.graph
-    if any(entry.domain in ("", "ai.onnx") and entry.version < 9 for entry in model.opset_import):
+    if any(entry.domain in ONNX_DOMAINS and entry.version < 9 for entry in model.opset_import):
         return 0
     if model.training_info or graph.quantization_annotation or graph.sparse_initializer:
         return 0
-    if any(a.type in (AttributeProto.GRAPH, AttributeProto.GRAPHS)
-           for node in graph.node for a in node.attribute):
-        return 0  # A nested graph can capture intermediate tensors by name.
+    # A nested graph can refer to an intermediate tensor by name.
+    if any(
+        attribute.type in (AttributeProto.GRAPH, AttributeProto.GRAPHS)
+        for node in graph.node
+        for attribute in node.attribute
+    ):
+        return 0
 
     inputs = {value.name for value in graph.input}
     outputs = {value.name for value in graph.output}
@@ -31,36 +38,48 @@ def fold_conv_batchnorm(model):
     consumers = Counter(name for node in graph.node for name in node.input)
     names = set(producers) | inputs | outputs | {tensor.name for tensor in graph.initializer}
 
-    # The legacy exporter can alias identical BatchNorm parameters with Identity.
+    # The legacy exporter can share BatchNorm constants through Identity nodes.
     for node in graph.node:
-        if node.domain in ("", "ai.onnx") and node.op_type == "Identity" and node.input[0] in constants:
+        if (
+            node.domain in ONNX_DOMAINS
+            and node.op_type == "Identity"
+            and node.input[0] in constants
+        ):
             constants[node.output[0]] = constants[node.input[0]]
 
-    removed = set()
-    for norm in graph.node:
-        if norm.domain not in ("", "ai.onnx") or norm.op_type != "BatchNormalization":
+    folded_outputs = set()
+    for batchnorm in graph.node:
+        if batchnorm.domain not in ONNX_DOMAINS or batchnorm.op_type != "BatchNormalization":
             continue
-        attributes = {a.name: helper.get_attribute_value(a) for a in norm.attribute}
+        attributes = {
+            attribute.name: helper.get_attribute_value(attribute)
+            for attribute in batchnorm.attribute
+        }
         if (
-            len(norm.input) != 5 or any(norm.output[1:]) or attributes.get("training_mode", 0)
-            or not attributes.get("is_test", 1) or not attributes.get("spatial", 1)
+            len(batchnorm.input) != 5
+            or any(batchnorm.output[1:])
+            or attributes.get("training_mode", 0)
+            or not attributes.get("is_test", 1)
+            or not attributes.get("spatial", 1)
         ):
             continue
-        intermediate = norm.input[0]
+        intermediate = batchnorm.input[0]
         conv = producers.get(intermediate)
-        if (conv is None or conv.op_type != "Conv" or conv.domain not in ("", "ai.onnx")
-                or intermediate in outputs or consumers[intermediate] != 1):
+        if (
+            conv is None or conv.op_type != "Conv" or conv.domain not in ONNX_DOMAINS
+            or intermediate in outputs or consumers[intermediate] != 1
+        ):
             continue
         weight_name = conv.input[1]
         bias_name = conv.input[2] if len(conv.input) > 2 else ""
-        parameter_names = [weight_name, *norm.input[1:]]
+        parameter_names = [weight_name, *batchnorm.input[1:]]
         if bias_name:
             parameter_names.append(bias_name)
         if any(name not in constants for name in parameter_names):
             continue
         weights = numpy_helper.to_array(constants[weight_name])
         scale, offset, mean, variance = [
-            numpy_helper.to_array(constants[name]) for name in norm.input[1:]
+            numpy_helper.to_array(constants[name]) for name in batchnorm.input[1:]
         ]
         bias = numpy_helper.to_array(constants[bias_name]) if bias_name else np.zeros_like(mean)
         if weights.dtype not in (np.float32, np.float64):
@@ -77,31 +96,39 @@ def fold_conv_batchnorm(model):
 
         del conv.input[1:]
         for kind, array in (("weight", fused_weights), ("bias", fused_bias)):
-            name = f"{norm.output[0]}_folded_{kind}"
+            name = f"{batchnorm.output[0]}_folded_{kind}"
             while name in names:
                 name += "_"
             names.add(name)
             graph.initializer.append(numpy_helper.from_array(array.astype(weights.dtype), name))
             conv.input.append(name)
-        conv.output[0] = norm.output[0]
-        removed.add(norm.output[0])
+        conv.output[0] = batchnorm.output[0]
+        folded_outputs.add(batchnorm.output[0])
 
-    if removed:
-        nodes = [node for node in graph.node if node.output[0] not in removed
-                 or node.op_type != "BatchNormalization"]
-        live = outputs.copy()
-        kept = []
+    if folded_outputs:
+        nodes = [
+            node for node in graph.node
+            if node.output[0] not in folded_outputs or node.op_type != "BatchNormalization"
+        ]
+        # Walk backward to drop aliases and constants left unused by folding.
+        used_tensors = outputs.copy()
+        kept_nodes = []
         for node in reversed(nodes):
-            if node.op_type == "Identity" and node.output[0] in constants and node.output[0] not in live:
+            if (
+                node.op_type == "Identity"
+                and node.output[0] in constants
+                and node.output[0] not in used_tensors
+            ):
                 continue
-            kept.append(node)
-            live.update(node.input)
-        initializers = [tensor for tensor in graph.initializer if tensor.name in live | inputs]
+            kept_nodes.append(node)
+            used_tensors.update(node.input)
+        used_tensors.update(inputs)
+        initializers = [tensor for tensor in graph.initializer if tensor.name in used_tensors]
         del graph.node[:]
-        graph.node.extend(reversed(kept))
+        graph.node.extend(reversed(kept_nodes))
         del graph.initializer[:]
         graph.initializer.extend(initializers)
-    return len(removed)
+    return len(folded_outputs)
 
 
 def _benchmark_feeds(session):
@@ -161,13 +188,17 @@ def compare(original, folded, samples, repeats, thread_counts):
                 feeds = _benchmark_feeds(sessions[0])
                 reference = [sessions[0].run(None, feed) for feed in feeds]
             durations = [[], []]
-            for run in range(repeats):
-                # Alternate which graph goes first so order does not favor one variant.
-                for index in (run % 2, 1 - run % 2):
-                    durations[index].append(_measure_session(sessions[index], feeds, reference, samples))
+            for repeat in range(repeats):
+                # Alternate which graph runs first.
+                first = repeat % 2
+                for index in (first, 1 - first):
+                    result = _measure_session(sessions[index], feeds, reference, samples)
+                    durations[index].append(result)
             for variant, runs in zip(("original", "folded"), durations):
                 results.append({
-                    "variant": variant, "ort_optimizations": optimize, "threads": threads,
+                    "variant": variant,
+                    "ort_optimizations": optimize,
+                    "threads": threads,
                     "median_ms": median(run["median_ms"] for run in runs),
                     "p99_ms": median(run["p99_ms"] for run in runs),
                     "runs": runs,

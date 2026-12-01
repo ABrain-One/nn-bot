@@ -1,5 +1,5 @@
 #!/bin/bash
-# ROS- 2 Humble Headless Installation for Ubuntu 22.04
+# Install ROS 2 Humble Desktop on Ubuntu 22.04.
 set -e
 
 echo "Setting up locale..."
@@ -25,7 +25,7 @@ echo "Updating package lists..."
 sudo apt update
 sudo apt upgrade -y
 
-echo "Installing ROS 2 Humble Desktop (full)..."
+echo "Installing ROS 2 Humble Desktop..."
 sudo apt install -y ros-humble-desktop
 
 echo "Installing ROS 2 development tools..."
@@ -39,14 +39,11 @@ echo "Adding ROS 2 environment to .bashrc..."
 grep -qxF 'source /opt/ros/humble/setup.bash' ~/.bashrc \
   || echo 'source /opt/ros/humble/setup.bash' >> ~/.bashrc
 
-echo ""
-echo "============================================"
-echo "ROS 2 Humble installation complete!"
-echo "============================================"
-echo "To use ROS 2 in a new terminal, run:"
-echo "  source /opt/ros/humble/setup.bash"
-echo "Or open a new terminal (it will auto-source)."
-echo ""
-echo "Test with:"
-echo "  ros2 run demo_nodes_cpp talker"
-echo "  ros2 run demo_nodes_py listener"
+cat <<'EOF'
+
+ROS 2 Humble is installed. Open a new Bash terminal to load the environment,
+or run `source /opt/ros/humble/setup.bash` in this terminal.
+
+To test ROS 2, run `ros2 run demo_nodes_cpp talker` and
+`ros2 run demo_nodes_py listener` in separate terminals.
+EOF

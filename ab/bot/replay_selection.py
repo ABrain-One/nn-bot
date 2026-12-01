@@ -1,4 +1,4 @@
-"""Compare inference-latency and deadline-based selection on separate replay rounds."""
+"""Compare replay selections by inference p99 and deadline misses on held-out rounds."""
 
 import argparse
 from collections import defaultdict
@@ -13,13 +13,14 @@ def compare_selectors(runs, calibration_rounds, holdout_rounds):
     holdout = set(holdout_rounds)
     if not calibration or not holdout or calibration & holdout:
         raise ValueError("Calibration and holdout rounds must be nonempty and disjoint")
+    rounds = calibration | holdout
 
-    groups = defaultdict(list)
+    runs_by_config = defaultdict(list)
     coverage = set()
     conditions = set()
     for run in runs:
         round_number = run["round"]
-        if round_number not in calibration | holdout:
+        if round_number not in rounds:
             continue
         config = (run["variant"], run["threads"])
         condition = run["condition"]
@@ -28,15 +29,17 @@ def compare_selectors(runs, calibration_rounds, holdout_rounds):
             raise ValueError(f"Duplicate replay: {key}")
         coverage.add(key)
         conditions.add(condition)
-        groups[config].append(run)
-    if len(groups) < 2 or coverage != set(product(groups, calibration | holdout, conditions)):
+        runs_by_config[config].append(run)
+    if len(runs_by_config) < 2 or coverage != set(product(runs_by_config, rounds, conditions)):
         raise ValueError("Each configuration needs one replay per round and condition")
 
-    def metrics(rows):
+    def summarize_runs(rows):
         frames = sum(row["frames"] for row in rows)
         misses = sum(row["deadline_misses"] for row in rows)
         return {
-            "runs": len(rows), "frames": frames, "misses": misses,
+            "runs": len(rows),
+            "frames": frames,
+            "misses": misses,
             "missing": sum(row["missing"] for row in rows),
             "late": sum(row["late"] for row in rows),
             "miss_rate": misses / frames,
@@ -45,28 +48,34 @@ def compare_selectors(runs, calibration_rounds, holdout_rounds):
         }
 
     scores = {
-        config: metrics([row for row in rows if row["round"] in calibration])
-        for config, rows in groups.items()
+        config: summarize_runs([row for row in rows if row["round"] in calibration])
+        for config, rows in runs_by_config.items()
     }
     fastest = min(scores, key=lambda config: (scores[config]["median_host_p99_ms"], config))
-    deadline = min(scores, key=lambda config: (
-        scores[config]["miss_rate"], scores[config]["median_consumer_p99_ms"], config
-    ))
+    fewest_misses = min(
+        scores,
+        key=lambda config: (
+            scores[config]["miss_rate"],
+            scores[config]["median_consumer_p99_ms"],
+            config,
+        ),
+    )
 
     def evaluate(config):
-        rows = [row for row in groups[config] if row["round"] in holdout]
+        rows = [row for row in runs_by_config[config] if row["round"] in holdout]
         return {
             "variant": config[0], "threads": config[1], "calibration": scores[config],
-            "holdout": metrics(rows),
+            "holdout": summarize_runs(rows),
             "holdout_by_condition": {
-                condition: metrics([row for row in rows if row["condition"] == condition])
+                condition: summarize_runs([row for row in rows if row["condition"] == condition])
                 for condition in sorted(conditions)
             },
         }
 
     return {
         "calibration_rounds": sorted(calibration), "holdout_rounds": sorted(holdout),
-        "lowest_host_p99": evaluate(fastest), "fewest_deadline_misses": evaluate(deadline),
+        "lowest_host_p99": evaluate(fastest),
+        "fewest_deadline_misses": evaluate(fewest_misses),
         "calibration_candidates": [
             {"variant": variant, "threads": threads, **score}
             for (variant, threads), score in sorted(scores.items())

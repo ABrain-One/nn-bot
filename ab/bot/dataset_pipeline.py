@@ -156,16 +156,12 @@ def _build_preprocessing_manifest(
             },
         )
 
-    if dataset == "mnist":
-        color_mode = "grayscale"
-    else:
-        color_mode = "RGB"
     return {
         "version": PREPROCESSING_MANIFEST_VERSION,
         "model": model_row["nn"],
         "dataset": dataset,
         "transform": transform_name,
-        "color_mode": color_mode,
+        "color_mode": "grayscale" if dataset == "mnist" else "RGB",
         "omitted_training_augmentations": omitted_augmentations,
         "operations": operations,
     }
@@ -297,9 +293,7 @@ def _replace_adaptive_avg_pools(model, torch):
                     region = tensor[
                         ..., start_height:end_height, start_width:end_width
                     ]
-                    columns.append(
-                        region.mean(dim=(-2, -1), keepdim=True)
-                    )
+                    columns.append(region.mean(dim=(-2, -1), keepdim=True))
                 rows.append(torch.cat(columns, dim=-1))
             return torch.cat(rows, dim=-2)
 
@@ -345,9 +339,6 @@ def _snapshot(phase):
         "sys": sample_system(),
         "gpus": sample_gpus(),
     }
-
-
-
 
 
 def _model_output(output):
@@ -505,15 +496,16 @@ def profile_model(
     if onnx_num_threads > 0:
         session_options.intra_op_num_threads = onnx_num_threads
         session_options.inter_op_num_threads = 1
-    onnx_input = ort.InferenceSession(
+    onnx_session = ort.InferenceSession(
         str(onnx_path), sess_options=session_options, providers=["CPUExecutionProvider"]
     )
-    onnx_output = onnx_input.run(
-        None,
-        {onnx_input.get_inputs()[0].name: cpu_input.detach().cpu().numpy()},
+    onnx_input_name = onnx_session.get_inputs()[0].name
+    onnx_output = onnx_session.run(
+        None, {onnx_input_name: cpu_input.detach().cpu().numpy()}
     )[0]
-    onnx_max_abs_error = float(np.max(np.abs(cpu_output.numpy() - onnx_output)))
-    pytorch_onnx_match = bool(np.allclose(cpu_output.numpy(), onnx_output, rtol=1e-3, atol=1e-4))
+    cpu_output_array = cpu_output.numpy()
+    onnx_max_abs_error = float(np.max(np.abs(cpu_output_array - onnx_output)))
+    pytorch_onnx_match = bool(np.allclose(cpu_output_array, onnx_output, rtol=1e-3, atol=1e-4))
     gpu_onnx_max_abs_error = (
         float(np.max(np.abs(gpu_output.numpy() - onnx_output)))
         if gpu_output is not None
@@ -581,7 +573,7 @@ def profile_model(
         "pytorch_onnx_max_abs_error": onnx_max_abs_error,
         "gpu_onnx_match": gpu_onnx_match,
         "gpu_onnx_max_abs_error": gpu_onnx_max_abs_error,
-        "onnxruntime_consistency_providers": onnx_input.get_providers(),
+        "onnxruntime_consistency_providers": onnx_session.get_providers(),
         "torch_version": torch.__version__,
         "task": model_row.get("task", "img-classification"),
         "metric": model_row.get("metric", "accuracy"),
@@ -725,14 +717,11 @@ def _has_complete_record(model_name, args):
         return False
     try:
         record = json.loads(path.read_text(encoding="utf-8"))
-        manifest_path = (
-            args.onnx_dir
-            / args.dataset
-            / f"{model_name}.preprocess.json"
-        )
+        manifest_path = args.onnx_dir / args.dataset / f"{model_name}.preprocess.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return False
+    inference_timing = record.get("onnxruntime_latency_ns")
     return (
         record.get("valid") is True
         and record.get("dataset") == args.dataset
@@ -743,8 +732,8 @@ def _has_complete_record(model_name, args):
         and record.get("performance_measurement_valid") is True
         and record.get("inference_correctness_valid") is True
         and record.get("preprocessing_provenance_valid") is True
-        and isinstance(record.get("onnxruntime_latency_ns"), dict)
-        and record.get("onnxruntime_latency_ns", {}).get("avg") is not None
+        and isinstance(inference_timing, dict)
+        and inference_timing.get("avg") is not None
         and record.get("preprocessing") == manifest
         and record.get("output_normalization")
         == getattr(args, "output_normalization", "none")
@@ -804,9 +793,9 @@ def _measurement_quality_errors(record, ros_gpu_preflight, pytorch_gpu_preflight
                 f'exceeded the {record.get("dropped_frame_tolerance_fraction", 0.005):.3%} '
                 "loss tolerance"
             )
+    cpu_info = record.get("device_analytics", {}).get("cpu_info", {})
     condition_warnings = measurement_condition_warnings(
-        record.get("device_analytics", {}).get("cpu_info", {}).get("cpu_frequencies"),
-        record.get("device_analytics", {}).get("cpu_info", {}).get("temperatures"),
+        cpu_info.get("cpu_frequencies"), cpu_info.get("temperatures")
     )
     condition_warnings.extend(record.get("measurement_condition_warnings") or [])
     condition_warnings = list(dict.fromkeys(condition_warnings))
@@ -1000,7 +989,9 @@ def _merge_profile(model_name, args, profile):
     else:
         record["error_message"] = None
 
-    _write_nn_stat_exports(path, model_name, record)
+    _write_nn_stat_exports(
+        path, model_name, record, nn_stat_export=getattr(args, "nn_stat_export", "no")
+    )
     if not record["valid"]:
         reasons = record["inference_validation_errors"] + performance_quality_errors
         detail = "; ".join(dict.fromkeys(reasons)) or record["error_message"]
@@ -1059,23 +1050,24 @@ def _write_nn_stat_csv(path, nn_stat_record):
     temporary_path.replace(path)
 
 
-def _write_nn_stat_exports(path, model_name, record=None):
+def _write_nn_stat_exports(path, model_name, record=None, *, nn_stat_export="no"):
+    new_report = record is not None
     if record is None:
         record = json.loads(path.read_text(encoding="utf-8"))
     csv_path = path.with_name(f"{path.stem}_nn_stat.csv")
-    if record.get("valid") is not True:
+    valid = record.get("valid") is True
+    if valid:
+        record["nn_stat"] = _nn_stat_record(record, model_name)
+    else:
         record.pop("nn_stat", None)
-        temporary_path = path.with_suffix(path.suffix + ".tmp")
-        temporary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        temporary_path.replace(path)
-        csv_path.unlink(missing_ok=True)
-        return
-    nn_stat = _nn_stat_record(record, model_name)
-    record["nn_stat"] = nn_stat
     temporary_path = path.with_suffix(path.suffix + ".tmp")
     temporary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     temporary_path.replace(path)
-    _write_nn_stat_csv(csv_path, nn_stat)
+    if valid and nn_stat_export == "yes":
+        _write_nn_stat_csv(csv_path, record["nn_stat"])
+    elif new_report or not valid:
+        # A new report supersedes any CSV written for the previous benchmark.
+        csv_path.unlink(missing_ok=True)
 
 
 def _run_model(model_path, model_name, args):
@@ -1085,6 +1077,7 @@ def _run_model(model_path, model_name, args):
         return True
     if args.force:
         report_path.unlink(missing_ok=True)
+        report_path.with_name(f"{report_path.stem}_nn_stat.csv").unlink(missing_ok=True)
 
     params = {
         "model_path": model_path.resolve(),
@@ -1117,9 +1110,7 @@ def _run_model(model_path, model_name, args):
         "ready_topic": args.ready_topic,
         "deadline_ms": args.deadline_ms,
         "cpu_affinity": args.cpu_affinity if args.cpu_affinity is not None else -1,
-        "cpu_affinity_cpus": ",".join(
-            str(cpu) for cpu in args.cpu_affinity_cpus
-        ),
+        "cpu_affinity_cpus": ",".join(map(str, args.cpu_affinity_cpus)),
         "onnx_num_threads": args.onnx_num_threads,
         "onnx_execution_mode": args.onnx_provider,
         "gpu_utilization_limit": args.gpu_utilization_limit,
@@ -1203,6 +1194,10 @@ def parser():
     selection.add_argument("--model", help="One NN-Dataset architecture name, e.g. AirNet")
     selection.add_argument("--all-models", action="store_true", help="Run every matching architecture/checkpoint")
     ap.add_argument("--dataset", default="cifar-10", choices=("cifar-10", "cifar-100", "mnist", "imagenette"))
+    ap.add_argument(
+        "--nn-stat-export", "--nn_stat_export", choices=("yes", "no"), default="no",
+        help="Write an NN-Stat CSV for valid benchmarks (default: no)",
+    )
     ap.add_argument("--limit", type=int, help="Limit an --all-models run (useful for a short trial)")
     ap.add_argument("--input-topic", default="/camera/image_raw")
     ap.add_argument("--output-topic", default="/nn_bot/output")
@@ -1487,7 +1482,9 @@ def main(args=None):
                 print(f"[EXPORTED] {model_path}")
                 continue
             if _has_complete_record(name, args) and not args.force:
-                _write_nn_stat_exports(_report_path(name, args), name)
+                _write_nn_stat_exports(
+                    _report_path(name, args), name, nn_stat_export=args.nn_stat_export
+                )
                 print(f"[SKIP] {name}: valid CPU/GPU profile already exists")
                 completed += 1
                 continue
@@ -1510,15 +1507,15 @@ def main(args=None):
                 failed.append(run_label)
                 continue
             run_result = _run_model(model_path, name, args)
-            if run_result is True:
-                if _merge_profile(name, args, profile):
-                    completed += 1
-                else:
-                    failed.append(run_label)
-            else:
+            if run_result is not True:
                 failed.append(run_label)
                 failure_reasons[run_label] = str(run_result)
                 print(f"[FAIL] {name}: {run_result}", flush=True)
+                continue
+            if _merge_profile(name, args, profile):
+                completed += 1
+            else:
+                failed.append(run_label)
         except Exception as error:
             print(f"[FAIL] {name}: {error}", flush=True)
             failed.append(run_label)

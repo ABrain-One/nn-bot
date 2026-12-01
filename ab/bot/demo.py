@@ -1,4 +1,4 @@
-"""Run the NN-Bot CPU demo with a synthetic ROS camera and a traced subscriber."""
+"""Run the CPU demo and measure delivery from camera to subscriber."""
 
 import argparse
 from contextlib import ExitStack
@@ -17,18 +17,19 @@ from ab.bot.frame_trace import read_observations, summarize_frames
 
 CAMERA_TOPIC = "/nn_bot_demo/camera"
 RESULT_TOPIC = "/nn_bot_demo/results"
+CAMERA_RATE_HZ = 30.0
 DEADLINE_MS = 33.0
 ITERATIONS = 120
 
 
-def ros_node(module, **parameters):
+def ros_command(module, **parameters):
     command = [sys.executable, "-m", module, "--ros-args"]
     for name, value in parameters.items():
         command.extend(("-p", f"{name}:={value}"))
     return command
 
 
-def stop(process):
+def stop_process(process):
     if process.poll() is not None:
         return
     process.send_signal(signal.SIGINT)
@@ -39,21 +40,22 @@ def stop(process):
         process.wait()
 
 
-def start(stack, command, log):
+def start_process(stack, command, log):
     with log.open("w") as stream:
         process = subprocess.Popen(command, stdout=stream, stderr=subprocess.STDOUT)
-    stack.callback(stop, process)
-    return process, log
+    stack.callback(stop_process, process)
+    return process
 
 
-def wait_for(predicate, timeout, *children):
+def wait_for(predicate, timeout, description, processes):
     deadline = monotonic() + timeout
     while not predicate():
-        for process, log in children:
+        for process, log in processes.items():
             if process.poll() is not None:
-                raise RuntimeError(f"Process exited before the demo step finished. See {log}")
+                raise RuntimeError(f"{log.stem} exited early. See {log}")
         if monotonic() >= deadline:
-            raise RuntimeError(f"Demo step timed out. See {children[0][1]}")
+            logs = ", ".join(map(str, processes.values()))
+            raise RuntimeError(f"Timed out waiting for {description}. See {logs}")
         sleep(0.05)
 
 
@@ -63,52 +65,90 @@ def run_demo(model, dataset, results_dir):
     os.environ.setdefault("ROS_LOCALHOST_ONLY", "1")
     os.environ.setdefault("ROS_DOMAIN_ID", "116")
     os.environ.setdefault("ROS_LOG_DIR", str(run / "ros-log"))
-    print(f"Starting the 30 Hz ROS demo. Reports and logs will be saved in {run}", flush=True)
+    print(f"Starting the {CAMERA_RATE_HZ:g} Hz ROS demo. Writing results to {run}", flush=True)
 
     report_path = run / model.stem / f"robot_{dataset}_{socket.gethostname()}.json"
-    source_log = run / "source.jsonl"
-    inference_log = run / "inference.jsonl"
-    subscriber_log = run / "subscriber.jsonl"
+    source_trace = run / "source.jsonl"
+    inference_trace = run / "inference.jsonl"
+    subscriber_trace = run / "subscriber.jsonl"
+    inference_log = run / "inference.log"
+    subscriber_log = run / "subscriber.log"
+    camera_log = run / "camera.log"
+    echo_log = run / "ros2-echo.log"
+
     with ExitStack() as stack:
-        inference = start(stack, ros_node(
-            "ab.bot.port", model_path=model, dataset=dataset, results_dir=run,
-            onnx_execution_mode="cpu", onnx_num_threads=2, input_topic=CAMERA_TOPIC,
-            output_topic=RESULT_TOPIC, ready_topic="/nn_bot_demo/ready", emulator="true",
-            camera_rate_hz=30.0, startup_drop_frames=5, warmup_runs=10,
-            iterations=ITERATIONS, deadline_ms=DEADLINE_MS, camera_data_timeout=15.0,
-            trace_output_frames="true", inference_trace_path=inference_log,
+        # Keep sensor QoS because the Python camera publishes best-effort images.
+        inference_command = ros_command(
+            "ab.bot.port",
+            model_path=model,
+            dataset=dataset,
+            results_dir=run,
+            onnx_execution_mode="cpu",
+            onnx_num_threads=2,
+            input_topic=CAMERA_TOPIC,
+            output_topic=RESULT_TOPIC,
+            ready_topic="/nn_bot_demo/ready",
+            emulator="true",
+            camera_rate_hz=CAMERA_RATE_HZ,
+            startup_drop_frames=5,
+            warmup_runs=10,
+            iterations=ITERATIONS,
+            deadline_ms=DEADLINE_MS,
+            camera_data_timeout=15.0,
+            trace_output_frames="true",
+            inference_trace_path=inference_trace,
             exit_after_benchmark="true",
-        ), run / "inference.log")
-        wait_for(lambda: "[NN_BOT_READY]" in inference[1].read_text(), 25, inference)
-        subscriber = start(stack, [
-            sys.executable, "-m", "ab.bot.frame_trace", "listen", RESULT_TOPIC, str(subscriber_log),
-        ], run / "subscriber.log")
-        wait_for(subscriber_log.exists, 10, subscriber, inference)
-        echo, echo_log = start(stack, [
-            "ros2", "topic", "echo", "--no-daemon", "--once", RESULT_TOPIC, "std_msgs/msg/Float32MultiArray",
-        ], run / "ros2-echo.log")
-        # The trace camera offers the same best-effort QoS as the sensor subscription.
-        camera = start(stack, ros_node(
-            "ab.bot.synthetic_camera", image_topic=CAMERA_TOPIC, publish_rate_hz=30.0,
-            width=160, height=120, source_trace_path=source_log,
-        ), run / "camera.log")
-        wait_for(report_path.exists, 35, inference, camera, subscriber)
-        if inference[0].wait(timeout=5) != 0:
-            raise RuntimeError(f"The inference node failed to shut down. See {inference[1]}")
+        )
+        inference = start_process(stack, inference_command, inference_log)
+        wait_for(
+            lambda: "[NN_BOT_READY]" in inference_log.read_text(),
+            25, "the inference node to start", {inference: inference_log},
+        )
+        subscriber = start_process(stack, [
+            sys.executable, "-m", "ab.bot.frame_trace", "listen", RESULT_TOPIC, str(subscriber_trace),
+        ], subscriber_log)
+        wait_for(
+            subscriber_trace.exists, 10, "the subscriber trace",
+            {subscriber: subscriber_log, inference: inference_log},
+        )
+        echo = start_process(stack, [
+            "ros2", "topic", "echo", "--no-daemon", "--once",
+            RESULT_TOPIC, "std_msgs/msg/Float32MultiArray",
+        ], echo_log)
+
+        camera_command = ros_command(
+            "ab.bot.synthetic_camera",
+            image_topic=CAMERA_TOPIC,
+            publish_rate_hz=CAMERA_RATE_HZ,
+            width=160,
+            height=120,
+            source_trace_path=source_trace,
+        )
+        camera = start_process(stack, camera_command, camera_log)
+        wait_for(
+            report_path.exists, 35, "the benchmark report",
+            {inference: inference_log, camera: camera_log, subscriber: subscriber_log},
+        )
+        if inference.wait(timeout=5) != 0:
+            raise RuntimeError(f"The inference node exited with an error. See {inference_log}")
         if echo.wait(timeout=5) != 0:
             raise RuntimeError(f"Could not receive a sample result. See {echo_log}")
-        stop(camera[0])
+        stop_process(camera)
+        # Let the subscriber record any results still in transit.
         sleep(0.25)
 
     record = json.loads(report_path.read_text())
     measured = record["frame_observations"]
     start_stamp = measured[0]["source_ros_ns"]
     end_stamp = measured[-1]["source_ros_ns"]
-    # Score the source rows in the measurement window, including frames that never arrived.
-    source_rows = [row for row in read_observations(source_log) if start_stamp <= row["frame_key"][1] <= end_stamp]
+    # Count frames at the camera so missing results still count toward the deadline.
+    source_rows = [
+        row for row in read_observations(source_trace)
+        if start_stamp <= row["frame_key"][1] <= end_stamp
+    ]
     trace = summarize_frames(
-        source_rows, read_observations(subscriber_log), round(DEADLINE_MS * 1_000_000),
-        inference_rows=read_observations(inference_log),
+        source_rows, read_observations(subscriber_trace), round(DEADLINE_MS * 1_000_000),
+        inference_rows=read_observations(inference_trace),
     )
     (run / "camera-to-subscriber.json").write_text(json.dumps(trace, indent=2) + "\n")
 

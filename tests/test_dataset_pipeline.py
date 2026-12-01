@@ -146,6 +146,12 @@ class DatasetPipelineTests(unittest.TestCase):
 	def test_cli_supports_export_only(self):
 		self.assertTrue(parser().parse_args(["--model", "AirNet", "--export-only"]).export_only)
 
+	def test_nn_stat_csv_is_opt_in(self):
+		command = ["--model", "AirNet"]
+		self.assertEqual(parser().parse_args(command).nn_stat_export, "no")
+		self.assertEqual(parser().parse_args(command + ["--nn-stat-export", "yes"]).nn_stat_export, "yes")
+		self.assertEqual(parser().parse_args(command + ["--nn_stat_export", "no"]).nn_stat_export, "no")
+
 	def test_cli_configures_gpu_load_policy(self):
 		defaults = parser().parse_args(["--model", "AirNet"])
 		strict = parser().parse_args(["--model", "AirNet", "--gpu-busy-policy", "fail"])
@@ -409,6 +415,9 @@ class DatasetPipelineTests(unittest.TestCase):
 				},
 			)
 			nn_stat_csv = path.with_name(f"{path.stem}_nn_stat.csv")
+			self.assertFalse(nn_stat_csv.exists())
+			args.nn_stat_export = "yes"
+			self.assertTrue(_merge_profile("AirNet", args, profile))
 			with nn_stat_csv.open(newline="", encoding="utf-8") as csv_file:
 				nn_stat_row = next(csv.DictReader(csv_file))
 			self.assertEqual(
@@ -498,7 +507,13 @@ class DatasetPipelineTests(unittest.TestCase):
 			nn_stat_csv.unlink()
 			_write_nn_stat_exports(path, "AirNet")
 			self.assertIn("nn_stat", json.loads(path.read_text()))
+			self.assertFalse(nn_stat_csv.exists())
+			_write_nn_stat_exports(path, "AirNet", nn_stat_export="yes")
+			self.assertIn("nn_stat", json.loads(path.read_text()))
 			self.assertTrue(nn_stat_csv.is_file())
+			_write_nn_stat_exports(path, "AirNet", record, nn_stat_export="no")
+			self.assertIn("nn_stat", json.loads(path.read_text()))
+			self.assertFalse(nn_stat_csv.exists())
 
 			profile["cpu_finite"] = False
 			profile["pytorch_onnx_match"] = False

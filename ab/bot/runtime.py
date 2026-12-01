@@ -297,7 +297,7 @@ def l2_normalize(output):
 
 
 def process_model_output(output, normalization="none"):
-    """Apply the explicitly selected output transform without changing raw outputs."""
+    """Return float32 model output with optional L2 normalization."""
     if normalization == "none":
         return np.asarray(output, dtype=np.float32)
     if normalization == "l2":
@@ -306,11 +306,9 @@ def process_model_output(output, normalization="none"):
 
 
 def timing_stats(samples_ns, deadline_ns=None):
-    """Return distribution statistics and all measured nanosecond samples.
+    """Summarize timings in nanoseconds and keep the original samples.
 
-    Standard deviation is computed as the population standard deviation
-    (dividing by N, ddof=0), matching nn-lite's convention (unlike sample
-    standard deviation with Bessel's correction N-1).
+    Use population standard deviation (ddof=0) to match nn-lite.
     """
     samples = np.asarray(samples_ns, dtype=np.float64)
     if samples.size == 0:
@@ -761,17 +759,17 @@ def device_name():
 
 
 def sample_gpus():
-    """Capture NVIDIA GPU name, memory use, utilization and temperature when nvidia-smi exists."""
+    """Read NVIDIA GPU utilization, memory, temperatures, and clocks via nvidia-smi."""
     executable = shutil.which("nvidia-smi")
     if executable is None:
         return None
     query = (
         "--query-gpu=index,name,driver_version,memory.total,memory.used,"
-        "memory.free,utilization.gpu,temperature.gpu,clocks.current.graphics,clocks.current.memory --format=csv,noheader,nounits"
+        "memory.free,utilization.gpu,temperature.gpu,clocks.current.graphics,clocks.current.memory"
     )
     try:
         result = subprocess.run(
-            [executable, *query.split()],
+            [executable, query, "--format=csv,noheader,nounits"],
             capture_output=True,
             text=True,
             timeout=2,
@@ -780,13 +778,17 @@ def sample_gpus():
     except (OSError, subprocess.SubprocessError):
         return None
 
+    def parse_number(value):
+        if value.upper() in {"N/A", "[N/A]", "[NOT SUPPORTED]"}:
+            return None
+        return int(value)
+
     gpus = []
     for line in result.stdout.splitlines():
         fields = [field.strip() for field in line.split(",")]
         if len(fields) < 7:
             continue
         try:
-            parse_number = lambda value: None if value.upper() in {"N/A", "[N/A]", "[NOT SUPPORTED]"} else int(value)
             gpus.append(
                 {
                     "index": int(fields[0]),

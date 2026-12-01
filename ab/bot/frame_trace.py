@@ -1,4 +1,4 @@
-"""Correlate publisher and consumer observations for a single camera stream."""
+"""Match camera frames to subscriber receipts."""
 
 import argparse
 import json
@@ -39,7 +39,7 @@ def record_receipt(stream, message, received_ns):
 
 
 def summarize_frames(source_rows, consumer_rows, deadline_ns, *, inference_rows=None):
-    """Use source log order as the denominator and the earliest receipt per frame."""
+    """Count misses in source order and use the earliest receipt for each frame."""
     source_keys = [tuple(row["frame_key"]) for row in source_rows]
     if not source_keys or len(set(source_keys)) != len(source_keys):
         raise ValueError("Source trace must contain at least one frame and unique frame keys")
@@ -52,39 +52,39 @@ def summarize_frames(source_rows, consumer_rows, deadline_ns, *, inference_rows=
         receipts[key] = min(timestamp, receipts.get(key, timestamp))
 
     samples = []
-    late = streak = longest_streak = 0
+    late_frames = miss_streak = longest_miss_streak = 0
     for key in source_keys:
         receipt = receipts.get(key)
         missed = receipt is None
         if receipt is not None:
-            latency = receipt - key[1]
-            if latency < 0:
+            latency_ns = receipt - key[1]
+            if latency_ns < 0:
                 raise ValueError("Receipt precedes capture. Verify camera and consumer clocks.")
-            samples.append(latency)
-            missed = latency > deadline_ns
-            late += int(missed)
-        streak = streak + 1 if missed else 0
-        longest_streak = max(streak, longest_streak)
+            samples.append(latency_ns)
+            missed = latency_ns > deadline_ns
+            late_frames += int(missed)
+        miss_streak = miss_streak + 1 if missed else 0
+        longest_miss_streak = max(miss_streak, longest_miss_streak)
 
     source_span_ns = source_keys[-1][1] - source_keys[0][1]
     source_rate_hz = (
         (len(source_keys) - 1) * 1_000_000_000 / source_span_ns
         if source_span_ns > 0 else None
     )
-    latency = timing_stats(samples) if samples else None
-    if latency is not None:
-        latency.pop("samples")
+    latency_summary = timing_stats(samples) if samples else None
+    if latency_summary is not None:
+        latency_summary.pop("samples")
     missing = len(source_keys) - len(samples)
     report = {
         "source_frames": len(source_keys),
         "observed_source_rate_hz": source_rate_hz,
         "received_frames": len(samples),
         "missing_frames": missing,
-        "late_received_frames": late,
-        "deadline_missed_frames": missing + late,
-        "max_consecutive_missed_frames": longest_streak,
+        "late_received_frames": late_frames,
+        "deadline_missed_frames": missing + late_frames,
+        "max_consecutive_missed_frames": longest_miss_streak,
         "deadline_ns": deadline_ns,
-        "camera_to_consumer_latency_ns": latency,
+        "camera_to_consumer_latency_ns": latency_summary,
     }
     if inference_rows is not None:
         source_window = set(source_keys)

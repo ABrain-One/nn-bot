@@ -51,21 +51,24 @@ def run_replay(args):
     source_times = []
     nonfinite_outputs = 0
     start_ns = perf_counter_ns()
-    for index in range(args.warmup_runs + args.iterations):
-        target_ns = start_ns + round(index * 1_000_000_000 / args.frame_rate_hz)
+    for frame_index in range(args.warmup_runs + args.iterations):
+        target_ns = start_ns + round(frame_index * 1_000_000_000 / args.frame_rate_hz)
         remaining_ns = target_ns - perf_counter_ns()
         if remaining_ns > 0:
             sleep(remaining_ns / 1_000_000_000)
-        image = synthetic_rgb_frame(args.width, args.height, index)
+        image = synthetic_rgb_frame(args.width, args.height, frame_index)
         frame_ready_ns = perf_counter_ns()
         output, input_shape, inference_ns, _ = engine.run_image(image)
         result_ns = perf_counter_ns()
-        if index >= args.warmup_runs:
-            inference_samples.append(inference_ns)
-            frame_latencies.append(result_ns - frame_ready_ns)
-            scheduled_latencies.append(result_ns - target_ns)
-            source_times.append(frame_ready_ns)
-            nonfinite_outputs += int(not np.isfinite(output).all())
+        if frame_index < args.warmup_runs:
+            continue
+
+        inference_samples.append(inference_ns)
+        # Measure actual processing and delay relative to the planned arrival.
+        frame_latencies.append(result_ns - frame_ready_ns)
+        scheduled_latencies.append(result_ns - target_ns)
+        source_times.append(frame_ready_ns)
+        nonfinite_outputs += int(not np.isfinite(output).all())
 
     observed_rate = None
     if len(source_times) > 1:

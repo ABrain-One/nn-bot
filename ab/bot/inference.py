@@ -42,14 +42,25 @@ def prepare_onnx_providers(mode, configured_providers=None):
 
 class InferenceEngine:
     def __init__(
-        self, model_path: Path, *, onnx_execution_mode, providers, onnx_num_threads,
-        preprocessing_manifest=None, input_scale=1.0 / 255.0, input_mean=None,
-        input_std=None, output_normalization="none", allow_spinning=False,
-        cuda_io_binding=False, profile_prefix=None,
+        self,
+        model_path: Path,
+        *,
+        onnx_execution_mode,
+        providers,
+        onnx_num_threads,
+        preprocessing_manifest=None,
+        input_scale=1.0 / 255.0,
+        input_mean=None,
+        input_std=None,
+        output_normalization="none",
+        allow_spinning=False,
+        cuda_io_binding=False,
+        profile_prefix=None,
     ):
         self.operations = (
             preprocessing_manifest["operations"]
-            if preprocessing_manifest is not None else None
+            if preprocessing_manifest is not None
+            else None
         )
         self.input_scale = input_scale
         self.input_mean = input_mean
@@ -68,7 +79,7 @@ class InferenceEngine:
             session_options.inter_op_num_threads = 1
         session_options.add_session_config_entry(
             "session.disable_spinning",
-            "1" if not allow_spinning else "0",
+            "0" if allow_spinning else "1",
         )
         self.cuda_stream = None
         session_providers = providers
@@ -124,12 +135,17 @@ class InferenceEngine:
                 self.cuda_binding.bind_output(name, "cuda", self.cuda_device_id)
 
         if self.operations is not None:
+            # Check that the manifest produces the model's input shape before the first frame.
             self.prepare_image(np.zeros((1, 1, 3), dtype=np.uint8))
 
     def prepare_image(self, image):
         return preprocess_image(
-            image, self.model_input.shape, self.input_scale, self.input_mean,
-            self.input_std, operations=self.operations,
+            image,
+            self.model_input.shape,
+            self.input_scale,
+            self.input_mean,
+            self.input_std,
+            operations=self.operations,
         )
 
     def run_image(self, image):
@@ -172,6 +188,9 @@ class InferenceEngine:
         download_started_ns = perf_counter_ns()
         outputs = self.cuda_binding.copy_outputs_to_cpu()
         finished_ns = perf_counter_ns()
-        return outputs, finished_ns - started_ns, (
-            uploaded_ns - started_ns, cuda_elapsed_ns, finished_ns - download_started_ns
+        cuda_timings = (
+            uploaded_ns - started_ns,
+            cuda_elapsed_ns,
+            finished_ns - download_started_ns,
         )
+        return outputs, finished_ns - started_ns, cuda_timings

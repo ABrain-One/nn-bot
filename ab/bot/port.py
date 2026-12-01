@@ -14,9 +14,9 @@ import onnxruntime as ort
 import rclpy
 from cv_bridge import CvBridge
 from rclpy.clock import Clock, ClockType
+from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.node import Node
 from rclpy.parameter import Parameter
-from rclpy.executors import ExternalShutdownException, SingleThreadedExecutor
 from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPolicy
 from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, Float32MultiArray, MultiArrayDimension
@@ -346,9 +346,9 @@ class InferenceNode(Node):
         ):
             raise ValueError("warmup_convergence_tolerance_percent must be non-negative")
         window = self.warmup_convergence_window
-        default_budget = max(self.warmup_runs, 3 * window)
-        self.warmup_max_runs = int(self.get_parameter("warmup_max_runs").value) or default_budget
-        if window == 1 or self.warmup_max_runs < max(self.warmup_runs, 3 * window):
+        minimum_budget = max(self.warmup_runs, 3 * window)
+        self.warmup_max_runs = int(self.get_parameter("warmup_max_runs").value) or minimum_budget
+        if window == 1 or self.warmup_max_runs < minimum_budget:
             raise ValueError("Warm-up window must be zero or at least two, with budget for three windows")
         self.warmup_converged = None if window == 0 else False
         self.camera_cpu_affinity = [
@@ -394,8 +394,8 @@ class InferenceNode(Node):
             Float32MultiArray, str(self.get_parameter("output_topic").value), 10
         )
         self.image_subscription_queue_depth = 5 if self.synthetic_input else 1
-        # Reliable delivery keeps the local synthetic stream's large image
-        # fragments intact; physical sensor streams retain low-latency best effort.
+        # Match the dataset runner's reliable synthetic publisher. Live cameras
+        # usually publish with best-effort sensor QoS.
         image_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=self.image_subscription_queue_depth,
@@ -418,8 +418,7 @@ class InferenceNode(Node):
                 self.check_camera_data_timeout,
                 clock=self.steady_clock,
             )
-        # Transient-local readiness lets the launcher start acquisition only after
-        # the ONNX session and image subscription are ready, even if it subscribes late.
+        # Keep the readiness message available when the camera launcher subscribes late.
         ready_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
@@ -462,10 +461,9 @@ class InferenceNode(Node):
         ready_message = Bool()
         ready_message.data = True
         self.ready_publisher.publish(ready_message)
-        if len(self.latencies_ns) > 0 or self.startup_frames_dropped > 0:
-            if self.ready_timer is not None:
-                self.ready_timer.cancel()
-                self.ready_timer = None
+        if self.ready_timer is not None and (self.latencies_ns or self.startup_frames_dropped > 0):
+            self.ready_timer.cancel()
+            self.ready_timer = None
 
     def warming_up(self):
         return self.completed_warmups < self.warmup_runs or (
@@ -744,19 +742,17 @@ class InferenceNode(Node):
             if self.end_to_end_latencies_ns
             else None
         )
-        if onnxruntime_timing["p99"] is not None and onnxruntime_timing["p99"] > deadline_ns:
+        inference_p99_ns = onnxruntime_timing["p99"]
+        if inference_p99_ns is not None and inference_p99_ns > deadline_ns:
             measurement_quality_errors.append(
-                f"ONNX Runtime p99 {onnxruntime_timing['p99'] / 1_000_000:.3f} ms "
+                f"ONNX Runtime p99 {inference_p99_ns / 1_000_000:.3f} ms "
                 f"exceeds deadline {deadline_ms:.3f} ms "
                 f"({onnxruntime_deadline_misses} samples exceeded)"
             )
-        if (
-            end_to_end_timing is not None
-            and end_to_end_timing["p99"] is not None
-            and end_to_end_timing["p99"] > deadline_ns
-        ):
+        end_to_end_p99_ns = end_to_end_timing["p99"] if end_to_end_timing is not None else None
+        if end_to_end_p99_ns is not None and end_to_end_p99_ns > deadline_ns:
             measurement_quality_errors.append(
-                f"end-to-end p99 {end_to_end_timing['p99'] / 1_000_000:.3f} ms "
+                f"end-to-end p99 {end_to_end_p99_ns / 1_000_000:.3f} ms "
                 f"exceeds deadline {deadline_ms:.3f} ms"
             )
         if self.gpu_preflight["busy"]:
@@ -783,6 +779,12 @@ class InferenceNode(Node):
         performance_quality_errors = list(dict.fromkeys(performance_quality_errors))
         performance_measurement_valid = not performance_quality_errors
         active_providers = self.engine.session.get_providers()
+        if self.onnx_execution_mode == "cuda":
+            provider_status = "strict CUDA execution; CPU EP fallback disabled"
+        elif self.onnx_execution_mode == "cpu":
+            provider_status = "strict CPU-only session"
+        else:
+            provider_status = "active session providers; per-node execution provider not measured"
         onnxruntime_profile = None
         if self.enable_onnx_profiling:
             profile_path = self.engine.session.end_profiling()
@@ -897,15 +899,7 @@ class InferenceNode(Node):
             "onnxruntime_execution_mode": self.onnx_execution_mode,
             "onnxruntime_requested_providers": self.onnx_requested_providers,
             "onnxruntime_active_providers": active_providers,
-            "onnxruntime_provider_status": (
-                (
-                    "strict CUDA execution; CPU EP fallback disabled"
-                    if self.onnx_execution_mode == "cuda"
-                    else "strict CPU-only session"
-                )
-                if self.onnx_execution_mode in {"cpu", "cuda"}
-                else "active session providers; per-node execution provider not measured"
-            ),
+            "onnxruntime_provider_status": provider_status,
             "onnxruntime_profiling_enabled": self.enable_onnx_profiling,
             "onnxruntime_profile": onnxruntime_profile,
             "model_format": "onnx",
@@ -939,7 +933,7 @@ class InferenceNode(Node):
             "input_shape": input_shape,
             "output_shape": output_shape,
             "latency_ns": timing_stats(self.latencies_ns, deadline_ns=deadline_ns),
-            "onnxruntime_latency_ns": timing_stats(self.onnxruntime_latencies_ns),
+            "onnxruntime_latency_ns": onnxruntime_timing,
             "cuda_io_binding": self.cuda_io_binding,
             "onnxruntime_cuda_stream_latency_ns": (
                 timing_stats(self.cuda_stream_latencies_ns) if self.cuda_io_binding else None

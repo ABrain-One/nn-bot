@@ -1,16 +1,13 @@
 # NN-Bot
 
-NN-Bot runs and benchmarks ONNX vision models in ROS 2. Its inference node
-subscribes to a camera topic, preprocesses each image, runs the model with
-ONNX Runtime, and publishes the model's first output on a ROS topic for other
-nodes to consume.
+NN-Bot runs and benchmarks ONNX vision models in ROS 2. The inference node
+reads images from a camera topic, preprocesses them, and runs the model with
+ONNX Runtime. It publishes the model's first output on a result topic.
 
-Benchmark reports show how much time inference takes and how long the ROS
-node takes to turn an image into a published result. Use them to compare CPU
-and CUDA performance, inspect latency percentiles, and check whether results
-meet a configured deadline. With frame tracing enabled, you can follow each
-image from the camera publisher to the results subscriber and see where frames
-were lost. [Benchmark report guide](#read-a-benchmark-report)
+Benchmark reports break down inference and ROS processing time so you can
+compare CPU and CUDA runs and count deadline misses. Frame tracing follows
+each image from the camera publisher to the results subscriber and shows
+where frames were lost. [Benchmark report guide](#read-a-benchmark-report)
 
 Start with an existing ONNX file or use the NN-Dataset pipeline to export a
 trained model with its preprocessing settings and verify the export against
@@ -22,10 +19,8 @@ try the pipeline without a robot. [Run one ONNX model](#run-one-onnx-model) ·
 
 ### Run the demo in Docker
 
-On a Linux workstation, the container shares the host kernel and provides its
-own ROS 2 Humble, NN-Bot, and CPU ONNX Runtime environment. The demo runs a
-synthetic 30 Hz camera, AirNet inference, and a results subscriber in one
-container. [ROS official Docker image guide](https://hub.docker.com/_/ros#how-to-use-this-image)
+The Docker demo runs a synthetic 30 Hz camera, AirNet inference on CPU, and
+a results subscriber in one container. [ROS official Docker image guide](https://hub.docker.com/_/ros#how-to-use-this-image)
 
 From the repository root, make sure `_work/onnx/cifar-10/` contains
 `AirNet.onnx` and `AirNet.preprocess.json`. If you need both files, follow the
@@ -48,12 +43,11 @@ directory.
 
 #### Where Docker sits
 
-Docker Engine creates and starts an isolated environment for the ROS 2
-processes. The image supplies their userspace software, including ROS 2
-Humble, Python, NN-Bot, and ONNX Runtime. The workstation's Linux kernel
-still schedules those processes on the physical CPU and manages their memory
-and I/O. Host workload and CPU resource limits can therefore influence the
-measured latency. [Docker container model](https://docs.docker.com/learn/content/what-is-a-container/) ·
+Docker Engine starts the ROS 2 processes inside the container. The image
+packages ROS 2 Humble, Python, NN-Bot, and ONNX Runtime. The host's Linux
+kernel schedules the processes on the workstation's CPU and manages memory
+and I/O, so host load and CPU limits can affect the timings.
+[Docker container model](https://docs.docker.com/learn/content/what-is-a-container/) ·
 [Docker resource constraints](https://docs.docker.com/engine/containers/resource_constraints/)
 
 ```mermaid
@@ -77,21 +71,19 @@ container reads the ONNX model and preprocessing manifest from the mounted
 
 #### Reporting the container demo in a thesis
 
-Use the container as a repeatable **software environment for a local ROS 2
-baseline**. Preserve the built image and record its image ID or registry
-digest, the repository revision, and the hashes of the mounted model and
-preprocessing manifest. Record the host CPU and kernel, container resource
-limits and network mode, input rate, and ONNX Runtime settings. A rebuild
-from the same tag can pick up updated dependencies. [Docker image digests](https://docs.docker.com/dhi/explore/security-concepts/digests/)
+Use the container to reproduce the **local ROS 2 baseline**. Keep the built
+image and record its image ID or registry digest, the repository revision, and
+the hashes of the model and preprocessing manifest. Include the host CPU,
+kernel, container resource limits, network mode, input rate, and ONNX Runtime
+settings. Rebuilding the same tag can pull in newer dependencies.
+[Docker image digests](https://docs.docker.com/dhi/explore/security-concepts/digests/)
 
-Report ONNX Runtime p99, camera-to-subscriber p99, and the number of late or
-missing frames against the deadline. The first measures the timed model
-calls. The subscriber metrics account for the local ROS 2 delivery path,
-including image preprocessing and publication. Compare native and container
-runs on the same host with matching software versions, input, and CPU
-allocation before attributing any timing difference to containerization.
-Robot-level timing requires measurements with the target hardware, camera,
-network, and concurrent workload. [Benchmark report fields](#read-a-benchmark-report)
+Report p99 for both the ONNX Runtime call and the camera-to-subscriber path.
+Also report how many frames were late or missing. To measure Docker's effect,
+compare native and container runs on the same host with the same software
+versions, input, and CPU allocation. For robot-level timing, measure again on
+the target hardware with its camera, network, and normal workload.
+[Benchmark report fields](#read-a-benchmark-report)
 
 ### Install the VM tools on the workstation
 
@@ -251,8 +243,8 @@ python -m ab.bot.port --ros-args \
     -p dataset:=cifar-10
 ```
 
-Try the first three matching models before running the full set. Remove
-`--limit 3` when you're ready to run them all.
+Use `--limit 3` to try the first three matching models. Omit the flag to run
+the full set.
 
 ```bash
 python -m ab.bot.dataset_pipeline --all-models --dataset cifar-10 --limit 3
@@ -266,8 +258,8 @@ The model order rotates, and the reports go under `benchmark-*/repeat-*/`.
 
 ### Preprocessing and correctness
 
-The manifest tells ROS how to prepare the same input as the model expects.
-The pipeline records supported torchvision transforms, skips random horizontal
+The manifest records how the ROS node prepares images for the model. The
+pipeline records supported torchvision transforms, skips random horizontal
 flips, and raises an error for unsupported transforms. Use `--input-scale`
 to set pixel scaling or pass `--input-mean` and `--input-std` together to set
 normalization. The node applies operations in file order. Resize can target
@@ -302,15 +294,13 @@ outputs were finite and whether they agreed on the top class.
 | `source_to_callback_latency_ns` | From the image header timestamp until the inference callback starts. |
 | `camera_to_consumer_latency_ns` | From the image header timestamp until the listener gets the result. Find this in the trace summary. |
 
-For any timing that starts at the image header, the nodes need to agree on
-the ROS clock. Frames with missing timestamps are left out of those timings.
-If a timestamp is ahead of the callback or publish time, look for it in
-`clock_inconsistency_frames`.
+Header-based timings require the nodes to use the same ROS clock. The report
+skips frames with missing timestamps and counts timestamps ahead of the
+callback or publish time in `clock_inconsistency_frames`.
 
-Both reports use the name `deadline_missed_frames`. The ROS report counts
-measured pipeline times over the deadline. The trace summary also counts
-results that never reached the listener in the selected source window.
-The default deadline is 33 ms.
+The default deadline is 33 ms. In the ROS report, `deadline_missed_frames`
+counts measured pipeline times over the deadline. The trace summary counts
+both late and missing results for the selected source frames.
 
 Before comparing two runs, check `measurement_conditions_valid`. If it failed,
 look at `error_message` and `measurement_quality_errors` for the reason. The
@@ -333,8 +323,21 @@ NN-Lite's batch, height, width, channels order. The `pytorch_cpu_*` and
 
 ### NN-Stat export
 
-For a valid pipeline run, look for `nn_stat` in the JSON and an
-`_nn_stat.csv` file next to it. The CSV includes `task`, `dataset`, `epoch`,
+Valid pipeline runs include `nn_stat` in the benchmark JSON. The CSV export
+defaults to `--nn-stat-export no`. Pass `--nn-stat-export yes` to write a
+companion `_nn_stat.csv` for each valid benchmark.
+
+```bash
+python -m ab.bot.dataset_pipeline --model AirNet --dataset cifar-10 \
+    --emulate-camera --nn-stat-export yes
+```
+
+Use the same model, provider, and results directory to export a CSV from a
+compatible saved report. The pipeline can reuse that report without
+rerunning inference. A cached run with export disabled keeps any CSV already
+written for that report. A fresh benchmark replaces its previous output.
+
+The CSV includes `task`, `dataset`, `epoch`,
 `metric`, `accuracy`, `duration`, and `nn`, plus source and unit columns.
 For `metric=acc`, the accuracy comes from the checkpoint metadata. In the
 CSV, `duration` is mean ONNX Runtime host time in seconds per image. In the
@@ -458,10 +461,10 @@ individually after the run.
 
 ## MobileNetV3 convolution and batch normalization experiment
 
-To see whether folding batch normalization helps MobileNetV3, start with
-an export that keeps the batch normalization nodes. The fusion tool folds
-eligible Conv–BatchNormalization pairs and checks that the outputs agree
-before saving a second ONNX file. Run this from the dataset environment.
+Export MobileNetV3 with `--preserve-batchnorm` to test whether folding helps.
+The fusion tool folds eligible Conv–BatchNormalization pairs and checks
+that the outputs agree before saving a second ONNX file. Run these commands
+from the dataset environment.
 [NN-Dataset setup](#nn-dataset-setup)
 
 ```bash
@@ -483,10 +486,10 @@ same preprocessing manifest for both models.
 
 ### Run a camera-to-consumer benchmark without a robot
 
-Open three tabs at the repo root. One runs inference, one listens for results,
-and one sends camera frames. Paste the setup into each tab and replace
-`MODEL_DIR` with the path printed by the export commands above. Use the same
-unused ROS domain and the same `RUN_DIR` in all three tabs.
+Open three terminals at the repo root for inference, the results listener,
+and the camera. Run this setup in each terminal. Set `MODEL_DIR` to the path
+printed by the export and use the same unused ROS domain and `RUN_DIR` in
+all three terminals.
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -497,7 +500,8 @@ RUN_DIR="$MODEL_DIR/runs/round-1-baseline-folded-t1"
 mkdir -p "$RUN_DIR"
 ```
 
-Pick a fresh `RUN_DIR` for each trial. The trace commands expect new log files.
+Use a fresh `RUN_DIR` for each trial so the trace commands can create their
+log files.
 
 #### Terminal 1 — Inference node
 
@@ -608,17 +612,16 @@ with `record_receipt(stream, message, received_ns)`. Use the same ROS clock
 throughout. Pass `--use-sim-time` to the listener if you're using simulation
 time. The source rows need unique frame keys and positive capture timestamps.
 
-Give the summarizer `--inference-log` to see where a frame went missing,
-whether it never reached inference, produced no published result, or went
-missing after publish. Use the same logging settings when comparing runs.
+Pass `--inference-log` to the summarizer to count frames lost before
+inference, before publication, and after publication. Use the same logging
+settings for runs you compare.
 
 ### Compare configuration choices on held-out rounds
 
-Does the configuration with the lowest inference p99 also miss the fewest deadlines
-at the listener? `ab.bot.replay_selection` uses rounds 1 and 2 to pick a
-configuration by each rule, then compares those choices on rounds 3 and 4.
-The inference rule uses median host p99. The deadline rule uses the miss
-rate and breaks ties with median consumer p99.
+`ab.bot.replay_selection` picks configurations from rounds 1 and 2 and
+compares them on rounds 3 and 4. One rule picks the lowest median host p99.
+The other picks the lowest deadline miss rate and breaks ties with median
+consumer p99.
 
 For example, run folded and unfused MobileNetV3 at one and four threads
 in each round under `baseline`. Each configuration needs a run for every
@@ -662,8 +665,8 @@ python -m ab.bot.replay_selection --calibration 1 2 --holdout 3 4 -- \
 
 ## Run in the background
 
-Use the launcher if you want the run to outlive your shell. It saves the PID
-file and log under `_work/background/`.
+The launcher keeps a benchmark running after the shell closes and writes
+its PID file and log to `_work/background/`.
 
 ```bash
 NN_DATASET_ROOT="$PWD/../nn-dataset" bash scripts/run-background.sh \

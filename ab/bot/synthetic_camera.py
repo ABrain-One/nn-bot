@@ -1,4 +1,4 @@
-"""ROS 2 camera publisher for repeatable image-stream emulation."""
+"""Publish synthetic RGB frames as ROS 2 images."""
 
 import math
 
