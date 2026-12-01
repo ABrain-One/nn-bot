@@ -20,6 +20,93 @@ try the pipeline without a robot. [Run one ONNX model](#run-one-onnx-model) ·
 
 ## Setup
 
+### Run the demo in Docker
+
+On a Linux workstation, the container shares the host kernel and provides its
+own ROS 2 Humble, NN-Bot, and CPU ONNX Runtime environment. The demo runs a
+synthetic 30 Hz camera, AirNet inference, and a results subscriber in one
+container. [ROS official Docker image guide](https://hub.docker.com/_/ros#how-to-use-this-image)
+
+From the repository root, make sure `_work/onnx/cifar-10/` contains
+`AirNet.onnx` and `AirNet.preprocess.json`. If you need both files, follow the
+[AirNet export steps](#run-nn-dataset-models) with `--export-only`.
+
+```bash
+docker build -t nn-bot:humble-demo .
+mkdir -p nn-bot-results
+docker run --rm --init --network none \
+    --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$PWD/_work/onnx/cifar-10,dst=/models,readonly" \
+    --mount "type=bind,src=$PWD/nn-bot-results,dst=/results" \
+    nn-bot:humble-demo
+```
+
+The demo prints one ROS result and reports the inference p99, the
+camera-to-subscriber p99, and how many source frames missed the 33 ms deadline.
+Each run saves its logs and JSON reports in a fresh `nn-bot-results/run-*`
+directory.
+
+#### Where Docker sits
+
+Docker Engine creates and starts an isolated environment for the ROS 2
+processes. The image supplies their userspace software, including ROS 2
+Humble, Python, NN-Bot, and ONNX Runtime. The workstation's Linux kernel
+still schedules those processes on the physical CPU and manages their memory
+and I/O. Host workload and CPU resource limits can therefore influence the
+measured latency. [Docker container model](https://docs.docker.com/learn/content/what-is-a-container/) ·
+[Docker resource constraints](https://docs.docker.com/engine/containers/resource_constraints/)
+
+```mermaid
+flowchart TB
+    subgraph Demo[NN-Bot container]
+        Camera[Synthetic camera] -->|ROS 2 image topic| Inference[NN-Bot inference node]
+        Inference -->|Model call| Runtime[ONNX Runtime CPU]
+        Inference -->|ROS 2 result topic| Subscriber[Results subscriber]
+    end
+    Docker[Docker Engine] -. Starts .-> Demo
+    Demo --> Kernel[Shared workstation Linux kernel]
+    Kernel --> Hardware[Workstation CPU and memory]
+```
+
+ROS 2 middleware delivers the images and results between processes inside
+the container. The demo's `--network none` setting leaves only a loopback
+network interface, so the measured path stays on one workstation. The
+container reads the ONNX model and preprocessing manifest from the mounted
+`/models` directory and writes reports to the mounted `/results` directory.
+[Docker network isolation](https://docs.docker.com/engine/network/drivers/none/)
+
+#### Reporting the container demo in a thesis
+
+Use the container as a repeatable **software environment for a local ROS 2
+baseline**. Preserve the built image and record its image ID or registry
+digest, the repository revision, and the hashes of the mounted model and
+preprocessing manifest. Record the host CPU and kernel, container resource
+limits and network mode, input rate, and ONNX Runtime settings. A rebuild
+from the same tag can pick up updated dependencies. [Docker image digests](https://docs.docker.com/dhi/explore/security-concepts/digests/)
+
+Report ONNX Runtime p99, camera-to-subscriber p99, and the number of late or
+missing frames against the deadline. The first measures the timed model
+calls. The subscriber metrics account for the local ROS 2 delivery path,
+including image preprocessing and publication. Compare native and container
+runs on the same host with matching software versions, input, and CPU
+allocation before attributing any timing difference to containerization.
+Robot-level timing requires measurements with the target hardware, camera,
+network, and concurrent workload. [Benchmark report fields](#read-a-benchmark-report)
+
+### Install the VM tools on the workstation
+
+For an Ubuntu 22.04 VM demo, install the QEMU and libvirt packages on the
+x86-64 Ubuntu workstation. Run this from the repository root.
+
+```bash
+sudo apt update
+xargs -r -a requirements-vm-apt.txt sudo apt install
+```
+
+In the guest, follow the ROS and Python setup below. [Ubuntu virtualization guide](https://ubuntu.com/server/docs/how-to/virtualisation/libvirt/)
+
+### Set up ROS and Python
+
 These commands assume Ubuntu 22.04, ROS 2 Humble, and the system Python 3.10.
 The node uses `rclpy`, `sensor_msgs`, `std_msgs`, and `cv_bridge`. The dataset
 pipeline needs `image_tools` when it starts its own camera.

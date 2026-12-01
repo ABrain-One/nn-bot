@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!requirements.txt
+!ab/
+!ab/__init__.py
+!ab/bot/
+!ab/bot/**
+**/__pycache__/
