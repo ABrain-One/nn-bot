@@ -1,0 +1,2630 @@
+{
+  "model_name": "AirNet",
+  "dataset": "cifar-10",
+  "device_type": "Micro-Star International Co., Ltd. MS-7E27",
+  "board": "Micro-Star International Co., Ltd. MS-7E27",
+  "architecture": "x86_64",
+  "os_version": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "valid": false,
+  "profile_version": 8,
+  "run_complete": true,
+  "measurement_conditions_valid": true,
+  "preprocessing_provenance_valid": true,
+  "preprocessing_provenance_status": "model_manifest",
+  "inference_correctness_valid": null,
+  "inference_validation_status": "pending_pytorch_onnx_comparison",
+  "performance_measurement_valid": true,
+  "measurement_quality_errors": [],
+  "performance_quality_errors": [],
+  "emulator": true,
+  "emulator_requested": true,
+  "use_sim_time": false,
+  "real_time_factor": 1.0,
+  "measurement_mode": "frame",
+  "allow_spinning": false,
+  "scheduling": {
+    "status": "not_requested",
+    "realtime_priority": 0,
+    "lock_memory": false,
+    "error": null
+  },
+  "warmup_convergence": {
+    "window": 0,
+    "tolerance_percent": 2.0,
+    "median_ns": 399389.0,
+    "converged": null,
+    "maximum_runs": 10,
+    "stable_window_transitions_required": 2
+  },
+  "synthetic_input": false,
+  "input_source": "sensor_topic",
+  "camera_rate_hz": 30.0,
+  "observed_ros_clock_factor": null,
+  "frame_observations": [
+    {
+      "source_ros_ns": 1796214232040920467,
+      "arrival_ros_ns": 1796214232045663706,
+      "arrival_monotonic_ns": 682065042134089,
+      "publish_ros_ns": 1796214232046584124,
+      "publish_monotonic_ns": 682065043063837,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232074704428,
+      "arrival_ros_ns": 1796214232078272789,
+      "arrival_monotonic_ns": 682065074741332,
+      "publish_ros_ns": 1796214232079479307,
+      "publish_monotonic_ns": 682065075958670,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232107791520,
+      "arrival_ros_ns": 1796214232111329492,
+      "arrival_monotonic_ns": 682065107797385,
+      "publish_ros_ns": 1796214232112589169,
+      "publish_monotonic_ns": 682065109070772,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232141087903,
+      "arrival_ros_ns": 1796214232144764334,
+      "arrival_monotonic_ns": 682065141232687,
+      "publish_ros_ns": 1796214232145913941,
+      "publish_monotonic_ns": 682065142395734,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232174714392,
+      "arrival_ros_ns": 1796214232178311774,
+      "arrival_monotonic_ns": 682065174779907,
+      "publish_ros_ns": 1796214232179551771,
+      "publish_monotonic_ns": 682065176032354,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232207793146,
+      "arrival_ros_ns": 1796214232211379797,
+      "arrival_monotonic_ns": 682065207847660,
+      "publish_ros_ns": 1796214232212669544,
+      "publish_monotonic_ns": 682065209151367,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232241104338,
+      "arrival_ros_ns": 1796214232244753730,
+      "arrival_monotonic_ns": 682065241222303,
+      "publish_ros_ns": 1796214232245896637,
+      "publish_monotonic_ns": 682065242377100,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232274702301,
+      "arrival_ros_ns": 1796214232278224123,
+      "arrival_monotonic_ns": 682065274692546,
+      "publish_ros_ns": 1796214232279447240,
+      "publish_monotonic_ns": 682065275927743,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232307793863,
+      "arrival_ros_ns": 1796214232311259655,
+      "arrival_monotonic_ns": 682065307728068,
+      "publish_ros_ns": 1796214232312492162,
+      "publish_monotonic_ns": 682065308972455,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232341105016,
+      "arrival_ros_ns": 1796214232344741597,
+      "arrival_monotonic_ns": 682065341209940,
+      "publish_ros_ns": 1796214232345881145,
+      "publish_monotonic_ns": 682065342361868,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232374709416,
+      "arrival_ros_ns": 1796214232378324588,
+      "arrival_monotonic_ns": 682065374793091,
+      "publish_ros_ns": 1796214232379603675,
+      "publish_monotonic_ns": 682065376085738,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232408017299,
+      "arrival_ros_ns": 1796214232411611321,
+      "arrival_monotonic_ns": 682065408080234,
+      "publish_ros_ns": 1796214232412845758,
+      "publish_monotonic_ns": 682065409327401,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232441113272,
+      "arrival_ros_ns": 1796214232444814104,
+      "arrival_monotonic_ns": 682065441282437,
+      "publish_ros_ns": 1796214232445963071,
+      "publish_monotonic_ns": 682065442444634,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232474422754,
+      "arrival_ros_ns": 1796214232478060206,
+      "arrival_monotonic_ns": 682065474528579,
+      "publish_ros_ns": 1796214232479357373,
+      "publish_monotonic_ns": 682065475838686,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232507769457,
+      "arrival_ros_ns": 1796214232511492718,
+      "arrival_monotonic_ns": 682065507961311,
+      "publish_ros_ns": 1796214232512622096,
+      "publish_monotonic_ns": 682065509102469,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232540903120,
+      "arrival_ros_ns": 1796214232544204622,
+      "arrival_monotonic_ns": 682065540677045,
+      "publish_ros_ns": 1796214232545057370,
+      "publish_monotonic_ns": 682065541537633,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232574451461,
+      "arrival_ros_ns": 1796214232578001073,
+      "arrival_monotonic_ns": 682065574469466,
+      "publish_ros_ns": 1796214232579239970,
+      "publish_monotonic_ns": 682065575720293,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232607797332,
+      "arrival_ros_ns": 1796214232611374914,
+      "arrival_monotonic_ns": 682065607843357,
+      "publish_ros_ns": 1796214232612587291,
+      "publish_monotonic_ns": 682065609067724,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232641362184,
+      "arrival_ros_ns": 1796214232644914886,
+      "arrival_monotonic_ns": 682065641383669,
+      "publish_ros_ns": 1796214232646213093,
+      "publish_monotonic_ns": 682065642695066,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232674447978,
+      "arrival_ros_ns": 1796214232678065609,
+      "arrival_monotonic_ns": 682065674533592,
+      "publish_ros_ns": 1796214232679348996,
+      "publish_monotonic_ns": 682065675830789,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232707846340,
+      "arrival_ros_ns": 1796214232711432282,
+      "arrival_monotonic_ns": 682065707900955,
+      "publish_ros_ns": 1796214232712683289,
+      "publish_monotonic_ns": 682065709165142,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232741083741,
+      "arrival_ros_ns": 1796214232744770172,
+      "arrival_monotonic_ns": 682065741238566,
+      "publish_ros_ns": 1796214232745901870,
+      "publish_monotonic_ns": 682065742384893,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232774424534,
+      "arrival_ros_ns": 1796214232778080035,
+      "arrival_monotonic_ns": 682065774548908,
+      "publish_ros_ns": 1796214232779377212,
+      "publish_monotonic_ns": 682065775858705,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232808019646,
+      "arrival_ros_ns": 1796214232811519218,
+      "arrival_monotonic_ns": 682065807987631,
+      "publish_ros_ns": 1796214232812715885,
+      "publish_monotonic_ns": 682065809196448,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232841476357,
+      "arrival_ros_ns": 1796214232845078618,
+      "arrival_monotonic_ns": 682065841546711,
+      "publish_ros_ns": 1796214232846299756,
+      "publish_monotonic_ns": 682065842791129,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232874705130,
+      "arrival_ros_ns": 1796214232878324292,
+      "arrival_monotonic_ns": 682065874792845,
+      "publish_ros_ns": 1796214232879584379,
+      "publish_monotonic_ns": 682065876065852,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232908021723,
+      "arrival_ros_ns": 1796214232911600755,
+      "arrival_monotonic_ns": 682065908068768,
+      "publish_ros_ns": 1796214232912710992,
+      "publish_monotonic_ns": 682065909191365,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232941065806,
+      "arrival_ros_ns": 1796214232944740967,
+      "arrival_monotonic_ns": 682065941210090,
+      "publish_ros_ns": 1796214232945862395,
+      "publish_monotonic_ns": 682065942342778,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214232974265788,
+      "arrival_ros_ns": 1796214232977688500,
+      "arrival_monotonic_ns": 682065974160583,
+      "publish_ros_ns": 1796214232978576058,
+      "publish_monotonic_ns": 682065975056801,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233008021729,
+      "arrival_ros_ns": 1796214233011518191,
+      "arrival_monotonic_ns": 682066007987154,
+      "publish_ros_ns": 1796214233012737768,
+      "publish_monotonic_ns": 682066009219321,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233041083513,
+      "arrival_ros_ns": 1796214233044802824,
+      "arrival_monotonic_ns": 682066041271027,
+      "publish_ros_ns": 1796214233046043821,
+      "publish_monotonic_ns": 682066042523054,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233074235985,
+      "arrival_ros_ns": 1796214233077564857,
+      "arrival_monotonic_ns": 682066074037240,
+      "publish_ros_ns": 1796214233078413175,
+      "publish_monotonic_ns": 682066074892668,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233107566628,
+      "arrival_ros_ns": 1796214233110937590,
+      "arrival_monotonic_ns": 682066107409673,
+      "publish_ros_ns": 1796214233111933577,
+      "publish_monotonic_ns": 682066108413810,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233140936170,
+      "arrival_ros_ns": 1796214233144428472,
+      "arrival_monotonic_ns": 682066140900895,
+      "publish_ros_ns": 1796214233145280490,
+      "publish_monotonic_ns": 682066141759783,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233174425722,
+      "arrival_ros_ns": 1796214233178012023,
+      "arrival_monotonic_ns": 682066174480656,
+      "publish_ros_ns": 1796214233179153841,
+      "publish_monotonic_ns": 682066175632924,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233207795164,
+      "arrival_ros_ns": 1796214233211247395,
+      "arrival_monotonic_ns": 682066207715829,
+      "publish_ros_ns": 1796214233212478003,
+      "publish_monotonic_ns": 682066208957266,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233241281365,
+      "arrival_ros_ns": 1796214233244836347,
+      "arrival_monotonic_ns": 682066241304670,
+      "publish_ros_ns": 1796214233246017604,
+      "publish_monotonic_ns": 682066242497717,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233274717097,
+      "arrival_ros_ns": 1796214233278285579,
+      "arrival_monotonic_ns": 682066274753772,
+      "publish_ros_ns": 1796214233279574086,
+      "publish_monotonic_ns": 682066276054319,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233307600211,
+      "arrival_ros_ns": 1796214233310968813,
+      "arrival_monotonic_ns": 682066307441006,
+      "publish_ros_ns": 1796214233311977781,
+      "publish_monotonic_ns": 682066308457684,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233340923963,
+      "arrival_ros_ns": 1796214233344357545,
+      "arrival_monotonic_ns": 682066340829908,
+      "publish_ros_ns": 1796214233345232243,
+      "publish_monotonic_ns": 682066341712546,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233374433115,
+      "arrival_ros_ns": 1796214233378130286,
+      "arrival_monotonic_ns": 682066374598509,
+      "publish_ros_ns": 1796214233379385553,
+      "publish_monotonic_ns": 682066375866426,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233407762997,
+      "arrival_ros_ns": 1796214233411330998,
+      "arrival_monotonic_ns": 682066407799291,
+      "publish_ros_ns": 1796214233412466336,
+      "publish_monotonic_ns": 682066408945439,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233440931580,
+      "arrival_ros_ns": 1796214233444409092,
+      "arrival_monotonic_ns": 682066440881195,
+      "publish_ros_ns": 1796214233445341609,
+      "publish_monotonic_ns": 682066441821052,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233474265802,
+      "arrival_ros_ns": 1796214233477636354,
+      "arrival_monotonic_ns": 682066474108787,
+      "publish_ros_ns": 1796214233478473412,
+      "publish_monotonic_ns": 682066474952635,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233507612684,
+      "arrival_ros_ns": 1796214233510922666,
+      "arrival_monotonic_ns": 682066507395119,
+      "publish_ros_ns": 1796214233511770214,
+      "publish_monotonic_ns": 682066508249197,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233540904416,
+      "arrival_ros_ns": 1796214233544371558,
+      "arrival_monotonic_ns": 682066540844101,
+      "publish_ros_ns": 1796214233545205476,
+      "publish_monotonic_ns": 682066541688649,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233574262599,
+      "arrival_ros_ns": 1796214233577846780,
+      "arrival_monotonic_ns": 682066574319053,
+      "publish_ros_ns": 1796214233578728258,
+      "publish_monotonic_ns": 682066575207211,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233607576391,
+      "arrival_ros_ns": 1796214233610847543,
+      "arrival_monotonic_ns": 682066607319676,
+      "publish_ros_ns": 1796214233611827211,
+      "publish_monotonic_ns": 682066608307194,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233641087603,
+      "arrival_ros_ns": 1796214233644718174,
+      "arrival_monotonic_ns": 682066641186717,
+      "publish_ros_ns": 1796214233645956431,
+      "publish_monotonic_ns": 682066642435744,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233674264925,
+      "arrival_ros_ns": 1796214233677796416,
+      "arrival_monotonic_ns": 682066674269049,
+      "publish_ros_ns": 1796214233678626415,
+      "publish_monotonic_ns": 682066675105508,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233707600407,
+      "arrival_ros_ns": 1796214233710808800,
+      "arrival_monotonic_ns": 682066707281283,
+      "publish_ros_ns": 1796214233711651328,
+      "publish_monotonic_ns": 682066708130471,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233740917800,
+      "arrival_ros_ns": 1796214233744367412,
+      "arrival_monotonic_ns": 682066740839895,
+      "publish_ros_ns": 1796214233745200250,
+      "publish_monotonic_ns": 682066741679203,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233774446281,
+      "arrival_ros_ns": 1796214233778031112,
+      "arrival_monotonic_ns": 682066774499455,
+      "publish_ros_ns": 1796214233779309109,
+      "publish_monotonic_ns": 682066775789492,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233807599604,
+      "arrival_ros_ns": 1796214233810946886,
+      "arrival_monotonic_ns": 682066807419419,
+      "publish_ros_ns": 1796214233811860214,
+      "publish_monotonic_ns": 682066808340937,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233841113685,
+      "arrival_ros_ns": 1796214233844928206,
+      "arrival_monotonic_ns": 682066841396559,
+      "publish_ros_ns": 1796214233846086164,
+      "publish_monotonic_ns": 682066842566317,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233874266818,
+      "arrival_ros_ns": 1796214233877877930,
+      "arrival_monotonic_ns": 682066874350463,
+      "publish_ros_ns": 1796214233878689698,
+      "publish_monotonic_ns": 682066875168941,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233907600921,
+      "arrival_ros_ns": 1796214233910986653,
+      "arrival_monotonic_ns": 682066907458806,
+      "publish_ros_ns": 1796214233911954591,
+      "publish_monotonic_ns": 682066908438514,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233941098232,
+      "arrival_ros_ns": 1796214233944676644,
+      "arrival_monotonic_ns": 682066941144847,
+      "publish_ros_ns": 1796214233945805831,
+      "publish_monotonic_ns": 682066942284894,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214233974437574,
+      "arrival_ros_ns": 1796214233978043356,
+      "arrival_monotonic_ns": 682066974511879,
+      "publish_ros_ns": 1796214233979320723,
+      "publish_monotonic_ns": 682066975802396,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234007749377,
+      "arrival_ros_ns": 1796214234011292669,
+      "arrival_monotonic_ns": 682067007760912,
+      "publish_ros_ns": 1796214234012523376,
+      "publish_monotonic_ns": 682067009009469,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234040916080,
+      "arrival_ros_ns": 1796214234044396781,
+      "arrival_monotonic_ns": 682067040869284,
+      "publish_ros_ns": 1796214234045214710,
+      "publish_monotonic_ns": 682067041695453,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234074403942,
+      "arrival_ros_ns": 1796214234078165703,
+      "arrival_monotonic_ns": 682067074634126,
+      "publish_ros_ns": 1796214234079437480,
+      "publish_monotonic_ns": 682067075918853,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234107593234,
+      "arrival_ros_ns": 1796214234111136696,
+      "arrival_monotonic_ns": 682067107609119,
+      "publish_ros_ns": 1796214234111982354,
+      "publish_monotonic_ns": 682067108462727,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234140922916,
+      "arrival_ros_ns": 1796214234144394128,
+      "arrival_monotonic_ns": 682067140866571,
+      "publish_ros_ns": 1796214234145231936,
+      "publish_monotonic_ns": 682067141713319,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234174231109,
+      "arrival_ros_ns": 1796214234177548281,
+      "arrival_monotonic_ns": 682067174020404,
+      "publish_ros_ns": 1796214234178446249,
+      "publish_monotonic_ns": 682067174925882,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234207736710,
+      "arrival_ros_ns": 1796214234211266742,
+      "arrival_monotonic_ns": 682067207734955,
+      "publish_ros_ns": 1796214234212540849,
+      "publish_monotonic_ns": 682067209021502,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234240894903,
+      "arrival_ros_ns": 1796214234244433595,
+      "arrival_monotonic_ns": 682067240905898,
+      "publish_ros_ns": 1796214234245371733,
+      "publish_monotonic_ns": 682067241852246,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234274224815,
+      "arrival_ros_ns": 1796214234277559907,
+      "arrival_monotonic_ns": 682067274032040,
+      "publish_ros_ns": 1796214234278474855,
+      "publish_monotonic_ns": 682067274955258,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234307562287,
+      "arrival_ros_ns": 1796214234310831889,
+      "arrival_monotonic_ns": 682067307304052,
+      "publish_ros_ns": 1796214234311678817,
+      "publish_monotonic_ns": 682067308159170,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234340899000,
+      "arrival_ros_ns": 1796214234344182022,
+      "arrival_monotonic_ns": 682067340654195,
+      "publish_ros_ns": 1796214234345137580,
+      "publish_monotonic_ns": 682067341617893,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234374451551,
+      "arrival_ros_ns": 1796214234378099633,
+      "arrival_monotonic_ns": 682067374568926,
+      "publish_ros_ns": 1796214234379266960,
+      "publish_monotonic_ns": 682067375748933,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234407726824,
+      "arrival_ros_ns": 1796214234411264826,
+      "arrival_monotonic_ns": 682067407733349,
+      "publish_ros_ns": 1796214234412420563,
+      "publish_monotonic_ns": 682067408902496,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234441085255,
+      "arrival_ros_ns": 1796214234444741237,
+      "arrival_monotonic_ns": 682067441209530,
+      "publish_ros_ns": 1796214234445962594,
+      "publish_monotonic_ns": 682067442442717,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234474406978,
+      "arrival_ros_ns": 1796214234478012900,
+      "arrival_monotonic_ns": 682067474481423,
+      "publish_ros_ns": 1796214234479459986,
+      "publish_monotonic_ns": 682067475940479,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234507778429,
+      "arrival_ros_ns": 1796214234511216212,
+      "arrival_monotonic_ns": 682067507684975,
+      "publish_ros_ns": 1796214234512472459,
+      "publish_monotonic_ns": 682067508951612,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234541101462,
+      "arrival_ros_ns": 1796214234544850693,
+      "arrival_monotonic_ns": 682067541319507,
+      "publish_ros_ns": 1796214234545998721,
+      "publish_monotonic_ns": 682067542477514,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234574399974,
+      "arrival_ros_ns": 1796214234577898846,
+      "arrival_monotonic_ns": 682067574367479,
+      "publish_ros_ns": 1796214234579041453,
+      "publish_monotonic_ns": 682067575520296,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234607590937,
+      "arrival_ros_ns": 1796214234610945189,
+      "arrival_monotonic_ns": 682067607417342,
+      "publish_ros_ns": 1796214234611908017,
+      "publish_monotonic_ns": 682067608390160,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234640921739,
+      "arrival_ros_ns": 1796214234644299861,
+      "arrival_monotonic_ns": 682067640771964,
+      "publish_ros_ns": 1796214234645246599,
+      "publish_monotonic_ns": 682067641727392,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234674232881,
+      "arrival_ros_ns": 1796214234677505753,
+      "arrival_monotonic_ns": 682067673976646,
+      "publish_ros_ns": 1796214234678435521,
+      "publish_monotonic_ns": 682067674915764,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234707754513,
+      "arrival_ros_ns": 1796214234711320475,
+      "arrival_monotonic_ns": 682067707788868,
+      "publish_ros_ns": 1796214234712599082,
+      "publish_monotonic_ns": 682067709081325,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234741100975,
+      "arrival_ros_ns": 1796214234744883437,
+      "arrival_monotonic_ns": 682067741351650,
+      "publish_ros_ns": 1796214234746012904,
+      "publish_monotonic_ns": 682067742491937,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234774591137,
+      "arrival_ros_ns": 1796214234778167439,
+      "arrival_monotonic_ns": 682067774635862,
+      "publish_ros_ns": 1796214234779438986,
+      "publish_monotonic_ns": 682067775919559,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234807789180,
+      "arrival_ros_ns": 1796214234811310472,
+      "arrival_monotonic_ns": 682067807779085,
+      "publish_ros_ns": 1796214234812576579,
+      "publish_monotonic_ns": 682067809057272,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234841079112,
+      "arrival_ros_ns": 1796214234844505674,
+      "arrival_monotonic_ns": 682067840974417,
+      "publish_ros_ns": 1796214234845694571,
+      "publish_monotonic_ns": 682067842174154,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234874391155,
+      "arrival_ros_ns": 1796214234877880397,
+      "arrival_monotonic_ns": 682067874348850,
+      "publish_ros_ns": 1796214234879046664,
+      "publish_monotonic_ns": 682067875525697,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234907794667,
+      "arrival_ros_ns": 1796214234911413578,
+      "arrival_monotonic_ns": 682067907882171,
+      "publish_ros_ns": 1796214234912749855,
+      "publish_monotonic_ns": 682067909231848,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234941077579,
+      "arrival_ros_ns": 1796214234944700651,
+      "arrival_monotonic_ns": 682067941168984,
+      "publish_ros_ns": 1796214234945924828,
+      "publish_monotonic_ns": 682067942404691,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214234974398389,
+      "arrival_ros_ns": 1796214234978011291,
+      "arrival_monotonic_ns": 682067974479974,
+      "publish_ros_ns": 1796214234979186278,
+      "publish_monotonic_ns": 682067975665231,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235007760562,
+      "arrival_ros_ns": 1796214235011332154,
+      "arrival_monotonic_ns": 682068007800807,
+      "publish_ros_ns": 1796214235012549791,
+      "publish_monotonic_ns": 682068009029054,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235040937075,
+      "arrival_ros_ns": 1796214235044509527,
+      "arrival_monotonic_ns": 682068040981750,
+      "publish_ros_ns": 1796214235045382055,
+      "publish_monotonic_ns": 682068041861508,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235074389388,
+      "arrival_ros_ns": 1796214235077870040,
+      "arrival_monotonic_ns": 682068074338503,
+      "publish_ros_ns": 1796214235078993637,
+      "publish_monotonic_ns": 682068075477720,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235107583311,
+      "arrival_ros_ns": 1796214235110824873,
+      "arrival_monotonic_ns": 682068107297306,
+      "publish_ros_ns": 1796214235111664341,
+      "publish_monotonic_ns": 682068108143594,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235140931403,
+      "arrival_ros_ns": 1796214235144428755,
+      "arrival_monotonic_ns": 682068140901188,
+      "publish_ros_ns": 1796214235145282303,
+      "publish_monotonic_ns": 682068141761366,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235174228985,
+      "arrival_ros_ns": 1796214235177469858,
+      "arrival_monotonic_ns": 682068173942271,
+      "publish_ros_ns": 1796214235178307356,
+      "publish_monotonic_ns": 682068174786299,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235207613347,
+      "arrival_ros_ns": 1796214235211034269,
+      "arrival_monotonic_ns": 682068207506542,
+      "publish_ros_ns": 1796214235212000397,
+      "publish_monotonic_ns": 682068208480100,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235240926250,
+      "arrival_ros_ns": 1796214235244383772,
+      "arrival_monotonic_ns": 682068240851395,
+      "publish_ros_ns": 1796214235245220880,
+      "publish_monotonic_ns": 682068241699713,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235274265592,
+      "arrival_ros_ns": 1796214235277775584,
+      "arrival_monotonic_ns": 682068274245617,
+      "publish_ros_ns": 1796214235278645052,
+      "publish_monotonic_ns": 682068275124325,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235307738773,
+      "arrival_ros_ns": 1796214235311290735,
+      "arrival_monotonic_ns": 682068307759468,
+      "publish_ros_ns": 1796214235312538912,
+      "publish_monotonic_ns": 682068309018995,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235341078416,
+      "arrival_ros_ns": 1796214235344562508,
+      "arrival_monotonic_ns": 682068341030771,
+      "publish_ros_ns": 1796214235345803135,
+      "publish_monotonic_ns": 682068342283578,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235374737247,
+      "arrival_ros_ns": 1796214235378551788,
+      "arrival_monotonic_ns": 682068375020581,
+      "publish_ros_ns": 1796214235379739816,
+      "publish_monotonic_ns": 682068376220069,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235407785590,
+      "arrival_ros_ns": 1796214235411316842,
+      "arrival_monotonic_ns": 682068407785625,
+      "publish_ros_ns": 1796214235412499769,
+      "publish_monotonic_ns": 682068408980012,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235441095153,
+      "arrival_ros_ns": 1796214235444629464,
+      "arrival_monotonic_ns": 682068441094277,
+      "publish_ros_ns": 1796214235445764172,
+      "publish_monotonic_ns": 682068442243355,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235474705534,
+      "arrival_ros_ns": 1796214235478308306,
+      "arrival_monotonic_ns": 682068474776399,
+      "publish_ros_ns": 1796214235479598963,
+      "publish_monotonic_ns": 682068476080436,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235507766867,
+      "arrival_ros_ns": 1796214235511374329,
+      "arrival_monotonic_ns": 682068507842692,
+      "publish_ros_ns": 1796214235512686685,
+      "publish_monotonic_ns": 682068509166948,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235541080789,
+      "arrival_ros_ns": 1796214235544697910,
+      "arrival_monotonic_ns": 682068541166413,
+      "publish_ros_ns": 1796214235545957578,
+      "publish_monotonic_ns": 682068542437681,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235574421612,
+      "arrival_ros_ns": 1796214235578041263,
+      "arrival_monotonic_ns": 682068574509966,
+      "publish_ros_ns": 1796214235579164681,
+      "publish_monotonic_ns": 682068575645204,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235607749644,
+      "arrival_ros_ns": 1796214235611145536,
+      "arrival_monotonic_ns": 682068607614109,
+      "publish_ros_ns": 1796214235612431033,
+      "publish_monotonic_ns": 682068608913196,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235641087826,
+      "arrival_ros_ns": 1796214235644759848,
+      "arrival_monotonic_ns": 682068641228341,
+      "publish_ros_ns": 1796214235645947155,
+      "publish_monotonic_ns": 682068642428148,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235674268469,
+      "arrival_ros_ns": 1796214235677936380,
+      "arrival_monotonic_ns": 682068674408803,
+      "publish_ros_ns": 1796214235678747808,
+      "publish_monotonic_ns": 682068675232431,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235707597441,
+      "arrival_ros_ns": 1796214235710890193,
+      "arrival_monotonic_ns": 682068707362376,
+      "publish_ros_ns": 1796214235711812471,
+      "publish_monotonic_ns": 682068708292624,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235740894883,
+      "arrival_ros_ns": 1796214235744415405,
+      "arrival_monotonic_ns": 682068740887628,
+      "publish_ros_ns": 1796214235745370133,
+      "publish_monotonic_ns": 682068741849376,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235774442304,
+      "arrival_ros_ns": 1796214235778080096,
+      "arrival_monotonic_ns": 682068774548229,
+      "publish_ros_ns": 1796214235779377613,
+      "publish_monotonic_ns": 682068775857346,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235808024767,
+      "arrival_ros_ns": 1796214235811471509,
+      "arrival_monotonic_ns": 682068807939742,
+      "publish_ros_ns": 1796214235812779766,
+      "publish_monotonic_ns": 682068809261649,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235841089419,
+      "arrival_ros_ns": 1796214235844815881,
+      "arrival_monotonic_ns": 682068841284634,
+      "publish_ros_ns": 1796214235845951748,
+      "publish_monotonic_ns": 682068842431241,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235874400502,
+      "arrival_ros_ns": 1796214235877967693,
+      "arrival_monotonic_ns": 682068874435816,
+      "publish_ros_ns": 1796214235879106351,
+      "publish_monotonic_ns": 682068875585874,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235907589964,
+      "arrival_ros_ns": 1796214235910899597,
+      "arrival_monotonic_ns": 682068907371810,
+      "publish_ros_ns": 1796214235911830414,
+      "publish_monotonic_ns": 682068908310857,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235940903146,
+      "arrival_ros_ns": 1796214235944399908,
+      "arrival_monotonic_ns": 682068940872371,
+      "publish_ros_ns": 1796214235945222306,
+      "publish_monotonic_ns": 682068941702019,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214235974735178,
+      "arrival_ros_ns": 1796214235978370959,
+      "arrival_monotonic_ns": 682068974839662,
+      "publish_ros_ns": 1796214235979689106,
+      "publish_monotonic_ns": 682068976169319,
+      "source_to_publish_deadline_missed": false
+    },
+    {
+      "source_ros_ns": 1796214236007774709,
+      "arrival_ros_ns": 1796214236011433361,
+      "arrival_monotonic_ns": 682069007902394,
+      "publish_ros_ns": 1796214236012689848,
+      "publish_monotonic_ns": 682069009169771,
+      "source_to_publish_deadline_missed": false
+    }
+  ],
+  "dropped_frames_scope": "estimated_from_source_stamp_gaps",
+  "observed_input_rate_hz": 30.00679587104623,
+  "input_rate_target_met": true,
+  "input_rate_tolerance_fraction": 0.95,
+  "dropped_frame_fraction": 0.0,
+  "dropped_frame_tolerance_fraction": 0.005,
+  "dropped_frame_tolerance_met": true,
+  "iterations": 120,
+  "measured_iterations": 120,
+  "min_measurement_seconds": 0.0,
+  "measurement_elapsed_seconds": 3.967040152,
+  "startup_drop_frames": 5,
+  "startup_frames_dropped": 5,
+  "readiness_handshake": true,
+  "image_subscription_queue_depth": 1,
+  "failed_frames": 0,
+  "clock_inconsistency_frames": 0,
+  "clock_error_message": null,
+  "dropped_frames": 0,
+  "arrival_frame_count": 120,
+  "last_frame_error": null,
+  "error_message": "Inference correctness validation has not run",
+  "duration": 1089335,
+  "deadline_ms": 33.0,
+  "deadline_missed_frames": 0,
+  "pipeline_deadline_missed_frames": 0,
+  "max_consecutive_late_publishes": 0,
+  "source_to_publish_deadline_missed_frames": 0,
+  "missed_deadlines": 0,
+  "cpu_runs": null,
+  "gpu_runs": null,
+  "npu_duration": null,
+  "npu_min_duration": null,
+  "npu_max_duration": null,
+  "npu_std_dev": null,
+  "npu_runs": 0,
+  "npu_error": null,
+  "unit": "Micro-Star International Co., Ltd. MS-7E27",
+  "runtime": "ONNX Runtime",
+  "onnxruntime_provider": "CUDAExecutionProvider",
+  "onnxruntime_execution_mode": "cuda",
+  "onnxruntime_requested_providers": [
+    "CUDAExecutionProvider"
+  ],
+  "onnxruntime_active_providers": [
+    "CUDAExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "onnxruntime_provider_status": "strict CUDA execution; CPU EP fallback disabled",
+  "onnxruntime_profiling_enabled": false,
+  "onnxruntime_profile": null,
+  "model_format": "onnx",
+  "output_normalization": "none",
+  "preprocessing_manifest": "/models/AirNet.preprocess.json",
+  "preprocessing": {
+    "version": 1,
+    "model": "AirNet",
+    "dataset": "cifar-10",
+    "transform": "norm_128",
+    "color_mode": "RGB",
+    "omitted_training_augmentations": [],
+    "operations": [
+      {
+        "type": "resize",
+        "size": 128,
+        "mode": "shorter",
+        "interpolation": "bilinear"
+      },
+      {
+        "type": "center_crop",
+        "size": [
+          128,
+          128
+        ]
+      },
+      {
+        "type": "to_tensor",
+        "scale": 0.00392156862745098
+      },
+      {
+        "type": "normalize",
+        "mean": [
+          0.4914,
+          0.4822,
+          0.4465
+        ],
+        "std": [
+          0.247,
+          0.2435,
+          0.2616
+        ]
+      }
+    ]
+  },
+  "input_topic": "/nn_bot_demo/camera",
+  "trace_output_frames": true,
+  "inference_trace_path": "/results/run-ilzy28v4/inference.jsonl",
+  "inference_time_scope": "image_preprocessing_through_output_publish",
+  "onnxruntime_inference_time_scope": "session_run_only",
+  "model_size_bytes": 19608002,
+  "input_shape": [
+    1,
+    3,
+    128,
+    128
+  ],
+  "output_shape": [
+    1,
+    10
+  ],
+  "latency_ns": {
+    "avg": 1089335.3333333333,
+    "median": 1135792.5,
+    "p95": 1283960.5,
+    "p99": 1318794.5,
+    "min": 803938.0,
+    "max": 1432056.0,
+    "std": 168900.7597213688,
+    "samples": [
+      910168.0,
+      1193328.0,
+      1246458.0,
+      1136607.0,
+      1225457.0,
+      1276057.0,
+      1129577.0,
+      1209517.0,
+      1218717.0,
+      1126158.0,
+      1265337.0,
+      1220707.0,
+      1135197.0,
+      1283177.0,
+      1115988.0,
+      845498.0,
+      1225387.0,
+      1199408.0,
+      1283657.0,
+      1269317.0,
+      1236647.0,
+      1118918.0,
+      1283957.0,
+      1170557.0,
+      1207178.0,
+      1246837.0,
+      1097537.0,
+      1108738.0,
+      878948.0,
+      1198127.0,
+      1227997.0,
+      840638.0,
+      987107.0,
+      845148.0,
+      1130028.0,
+      1217008.0,
+      1167777.0,
+      1275247.0,
+      995528.0,
+      867118.0,
+      1239207.0,
+      1122888.0,
+      924517.0,
+      830188.0,
+      840718.0,
+      827128.0,
+      873758.0,
+      971368.0,
+      1225127.0,
+      822839.0,
+      835488.0,
+      825798.0,
+      1264037.0,
+      906218.0,
+      1141048.0,
+      805248.0,
+      959638.0,
+      1116427.0,
+      1263677.0,
+      1216487.0,
+      810679.0,
+      1258057.0,
+      838248.0,
+      830208.0,
+      889308.0,
+      1260677.0,
+      929768.0,
+      906548.0,
+      836999.0,
+      946948.0,
+      1154267.0,
+      1143907.0,
+      1208747.0,
+      1432056.0,
+      1242577.0,
+      1136388.0,
+      1128077.0,
+      953918.0,
+      937748.0,
+      914648.0,
+      1264967.0,
+      1115717.0,
+      1257947.0,
+      1252467.0,
+      1176757.0,
+      1152707.0,
+      1322167.0,
+      1210437.0,
+      1163037.0,
+      1205627.0,
+      864288.0,
+      1111077.0,
+      831268.0,
+      846498.0,
+      830628.0,
+      957698.0,
+      829208.0,
+      855838.0,
+      1235747.0,
+      1226627.0,
+      1175738.0,
+      1170817.0,
+      1119748.0,
+      1276887.0,
+      1298777.0,
+      1246538.0,
+      1111228.0,
+      1272517.0,
+      1172097.0,
+      803938.0,
+      913938.0,
+      946728.0,
+      1284027.0,
+      1294457.0,
+      1123107.0,
+      1125748.0,
+      922587.0,
+      815608.0,
+      1304417.0,
+      1242297.0
+    ],
+    "deadline_misses": 0
+  },
+  "onnxruntime_latency_ns": {
+    "avg": 420696.88333333336,
+    "median": 455369.0,
+    "p95": 498270.5,
+    "p99": 511107.80000000005,
+    "min": 312589.0,
+    "max": 579069.0,
+    "std": 73534.98339568083,
+    "samples": [
+      334209.0,
+      452809.0,
+      450329.0,
+      467999.0,
+      459679.0,
+      498209.0,
+      458899.0,
+      446769.0,
+      450669.0,
+      463129.0,
+      483448.0,
+      486579.0,
+      467919.0,
+      486079.0,
+      444309.0,
+      320929.0,
+      469208.0,
+      448689.0,
+      494469.0,
+      486899.0,
+      481639.0,
+      457579.0,
+      495329.0,
+      454089.0,
+      449269.0,
+      479959.0,
+      456649.0,
+      452829.0,
+      321259.0,
+      487638.0,
+      499439.0,
+      320010.0,
+      343250.0,
+      320150.0,
+      461039.0,
+      444029.0,
+      467319.0,
+      484769.0,
+      373169.0,
+      317279.0,
+      461309.0,
+      445669.0,
+      318700.0,
+      320489.0,
+      318100.0,
+      315590.0,
+      319279.0,
+      338149.0,
+      502079.0,
+      320840.0,
+      320369.0,
+      312589.0,
+      493569.0,
+      381029.0,
+      469869.0,
+      313899.0,
+      344809.0,
+      460439.0,
+      495329.0,
+      447339.0,
+      320830.0,
+      482929.0,
+      317159.0,
+      319179.0,
+      321099.0,
+      448059.0,
+      321389.0,
+      316079.0,
+      321220.0,
+      327119.0,
+      457529.0,
+      468079.0,
+      489628.0,
+      579069.0,
+      453899.0,
+      466569.0,
+      469929.0,
+      339419.0,
+      327969.0,
+      316589.0,
+      468749.0,
+      464049.0,
+      459409.0,
+      447959.0,
+      463289.0,
+      489399.0,
+      488999.0,
+      513099.0,
+      482008.0,
+      486649.0,
+      320699.0,
+      453009.0,
+      325069.0,
+      321889.0,
+      321459.0,
+      335509.0,
+      312879.0,
+      316890.0,
+      499939.0,
+      457589.0,
+      495219.0,
+      484199.0,
+      457959.0,
+      483579.0,
+      493209.0,
+      487569.0,
+      453899.0,
+      488638.0,
+      471609.0,
+      320470.0,
+      329319.0,
+      329909.0,
+      502619.0,
+      490399.0,
+      461129.0,
+      483509.0,
+      331370.0,
+      316369.0,
+      495949.0,
+      477059.0
+    ]
+  },
+  "cuda_io_binding": false,
+  "onnxruntime_cuda_stream_latency_ns": null,
+  "onnxruntime_cuda_stream_latency_scope": null,
+  "onnxruntime_cuda_input_upload_ns": null,
+  "onnxruntime_cuda_output_download_ns": null,
+  "end_to_end_latency_ns": {
+    "avg": 4641597.216666667,
+    "median": 4726419.0,
+    "p95": 4955444.0,
+    "p99": 5049308.7,
+    "min": 4050921.0,
+    "max": 5663657.0,
+    "std": 283981.7472655647,
+    "samples": [
+      5663657.0,
+      4774879.0,
+      4797649.0,
+      4826038.0,
+      4837379.0,
+      4876398.0,
+      4792299.0,
+      4744939.0,
+      4698299.0,
+      4776129.0,
+      4894259.0,
+      4828459.0,
+      4849799.0,
+      4934619.0,
+      4852639.0,
+      4154250.0,
+      4788509.0,
+      4789959.0,
+      4850909.0,
+      4901018.0,
+      4836949.0,
+      4818129.0,
+      4952678.0,
+      4696239.0,
+      4823399.0,
+      4879249.0,
+      4689269.0,
+      4796589.0,
+      4310270.0,
+      4716039.0,
+      4960308.0,
+      4177190.0,
+      4366949.0,
+      4344320.0,
+      4728119.0,
+      4682839.0,
+      4736239.0,
+      4856989.0,
+      4377570.0,
+      4308280.0,
+      4952438.0,
+      4703339.0,
+      4410029.0,
+      4207610.0,
+      4157530.0,
+      4301060.0,
+      4465659.0,
+      4250820.0,
+      4868828.0,
+      4361490.0,
+      4050921.0,
+      4282450.0,
+      4862828.0,
+      4260610.0,
+      4972479.0,
+      4422880.0,
+      4353670.0,
+      4707599.0,
+      4883149.0,
+      4773999.0,
+      4298630.0,
+      5033538.0,
+      4389120.0,
+      4309020.0,
+      4215140.0,
+      4804139.0,
+      4476830.0,
+      4250040.0,
+      4116530.0,
+      4238580.0,
+      4815409.0,
+      4693739.0,
+      4877339.0,
+      5053008.0,
+      4694030.0,
+      4897259.0,
+      4641479.0,
+      4317080.0,
+      4324860.0,
+      4202640.0,
+      4844569.0,
+      4911929.0,
+      4847849.0,
+      4787399.0,
+      4615459.0,
+      4655509.0,
+      4955188.0,
+      4847249.0,
+      4787889.0,
+      4789229.0,
+      4444980.0,
+      4604249.0,
+      4081030.0,
+      4350900.0,
+      4078371.0,
+      4387050.0,
+      4294630.0,
+      4379460.0,
+      4800139.0,
+      4724719.0,
+      5002569.0,
+      4714179.0,
+      4669019.0,
+      4893429.0,
+      4919818.0,
+      4876789.0,
+      4743069.0,
+      4681389.0,
+      4859329.0,
+      4479339.0,
+      4215030.0,
+      4475250.0,
+      4935309.0,
+      4754999.0,
+      4862329.0,
+      4705849.0,
+      4240450.0,
+      4319160.0,
+      4953928.0,
+      4915139.0
+    ]
+  },
+  "end_to_end_latency_scope": "image_header_stamp_to_output_publish",
+  "end_to_end_header_timestamp_frames": 120,
+  "callback_latency_ns": {
+    "avg": 1111930.6916666667,
+    "median": 1160102.0,
+    "p95": 1310171.5,
+    "p99": 1345873.2,
+    "min": 818478.0,
+    "max": 1459056.0,
+    "std": 173491.68161484457,
+    "samples": [
+      929748.0,
+      1217338.0,
+      1273387.0,
+      1163047.0,
+      1252447.0,
+      1303707.0,
+      1154797.0,
+      1235197.0,
+      1244387.0,
+      1151928.0,
+      1292647.0,
+      1247167.0,
+      1162197.0,
+      1310107.0,
+      1141158.0,
+      860588.0,
+      1250827.0,
+      1224367.0,
+      1311397.0,
+      1297197.0,
+      1264187.0,
+      1146327.0,
+      1309797.0,
+      1208817.0,
+      1244418.0,
+      1273007.0,
+      1122597.0,
+      1132688.0,
+      896218.0,
+      1232167.0,
+      1252027.0,
+      855428.0,
+      1004137.0,
+      858888.0,
+      1152268.0,
+      1241437.0,
+      1193047.0,
+      1300547.0,
+      1016678.0,
+      882638.0,
+      1267917.0,
+      1146148.0,
+      939857.0,
+      843848.0,
+      854078.0,
+      844548.0,
+      888158.0,
+      987518.0,
+      1249027.0,
+      836459.0,
+      849188.0,
+      839308.0,
+      1290037.0,
+      921518.0,
+      1169758.0,
+      818478.0,
+      979708.0,
+      1140047.0,
+      1290517.0,
+      1248557.0,
+      826169.0,
+      1284727.0,
+      853608.0,
+      846748.0,
+      905478.0,
+      1286547.0,
+      946348.0,
+      923218.0,
+      855118.0,
+      963698.0,
+      1180007.0,
+      1169147.0,
+      1233187.0,
+      1459056.0,
+      1266637.0,
+      1158007.0,
+      1152817.0,
+      972818.0,
+      955428.0,
+      939118.0,
+      1292457.0,
+      1140287.0,
+      1283697.0,
+      1278187.0,
+      1199737.0,
+      1176847.0,
+      1349677.0,
+      1235707.0,
+      1185257.0,
+      1228247.0,
+      879758.0,
+      1139217.0,
+      846288.0,
+      860178.0,
+      844028.0,
+      973558.0,
+      848318.0,
+      878708.0,
+      1259527.0,
+      1252807.0,
+      1199488.0,
+      1194387.0,
+      1149078.0,
+      1304037.0,
+      1324256.0,
+      1271268.0,
+      1135238.0,
+      1299087.0,
+      1199807.0,
+      823628.0,
+      930248.0,
+      961748.0,
+      1309117.0,
+      1321907.0,
+      1146607.0,
+      1150058.0,
+      939047.0,
+      829648.0,
+      1329657.0,
+      1267377.0
+    ]
+  },
+  "callback_latency_scope": "callback_entry_to_output_publish",
+  "source_to_callback_latency_ns": {
+    "avg": 3540489.5833333335,
+    "median": 3552332.0,
+    "p95": 3727600.4499999997,
+    "p99": 3814537.2,
+    "min": 3208393.0,
+    "max": 4743239.0,
+    "std": 170964.8846869625,
+    "samples": [
+      4743239.0,
+      3568361.0,
+      3537972.0,
+      3676431.0,
+      3597382.0,
+      3586651.0,
+      3649392.0,
+      3521822.0,
+      3465792.0,
+      3636581.0,
+      3615172.0,
+      3594022.0,
+      3700832.0,
+      3637452.0,
+      3723261.0,
+      3301502.0,
+      3549612.0,
+      3577582.0,
+      3552702.0,
+      3617631.0,
+      3585942.0,
+      3686431.0,
+      3655501.0,
+      3499572.0,
+      3602261.0,
+      3619162.0,
+      3579032.0,
+      3675161.0,
+      3422712.0,
+      3496462.0,
+      3719311.0,
+      3328872.0,
+      3370962.0,
+      3492302.0,
+      3586301.0,
+      3452231.0,
+      3554982.0,
+      3568482.0,
+      3368602.0,
+      3433582.0,
+      3697171.0,
+      3568001.0,
+      3477512.0,
+      3370552.0,
+      3309982.0,
+      3467142.0,
+      3584181.0,
+      3271152.0,
+      3630571.0,
+      3531491.0,
+      3208393.0,
+      3449612.0,
+      3584831.0,
+      3347282.0,
+      3814521.0,
+      3611112.0,
+      3385732.0,
+      3578412.0,
+      3605782.0,
+      3543292.0,
+      3480701.0,
+      3761761.0,
+      3543462.0,
+      3471212.0,
+      3317172.0,
+      3530032.0,
+      3538692.0,
+      3335092.0,
+      3269602.0,
+      3283022.0,
+      3648082.0,
+      3538002.0,
+      3655982.0,
+      3605922.0,
+      3437783.0,
+      3749231.0,
+      3498872.0,
+      3354252.0,
+      3378122.0,
+      3272872.0,
+      3565962.0,
+      3782462.0,
+      3576302.0,
+      3521292.0,
+      3426562.0,
+      3489242.0,
+      3618911.0,
+      3623072.0,
+      3612902.0,
+      3571592.0,
+      3572452.0,
+      3480652.0,
+      3241562.0,
+      3497352.0,
+      3240873.0,
+      3420922.0,
+      3457522.0,
+      3509992.0,
+      3551962.0,
+      3484092.0,
+      3814541.0,
+      3531252.0,
+      3534311.0,
+      3602772.0,
+      3607462.0,
+      3617121.0,
+      3619651.0,
+      3395892.0,
+      3672022.0,
+      3667911.0,
+      3292752.0,
+      3520522.0,
+      3637792.0,
+      3446742.0,
+      3726462.0,
+      3567191.0,
+      3309633.0,
+      3496762.0,
+      3635781.0,
+      3658652.0
+    ]
+  },
+  "source_to_callback_latency_scope": "image_header_stamp_to_callback_entry",
+  "measurement_condition_warnings": [],
+  "gpu_preflight": {
+    "snapshot": [
+      {
+        "index": 0,
+        "name": "NVIDIA GeForce RTX 4090",
+        "driver": "580.65.06",
+        "memory_total_mb": 24564,
+        "memory_used_mb": 255,
+        "memory_free_mb": 23805,
+        "util_percent": 0,
+        "temperature_c": 45,
+        "graphics_clock_mhz": 210,
+        "memory_clock_mhz": 405
+      }
+    ],
+    "assessment": {
+      "available": true,
+      "busy": false,
+      "thresholds": {
+        "utilization_percent": 20.0,
+        "memory_used_percent": 20.0
+      },
+      "devices": [
+        {
+          "index": 0,
+          "name": "NVIDIA GeForce RTX 4090",
+          "driver": "580.65.06",
+          "memory_total_mb": 24564,
+          "memory_used_mb": 255,
+          "memory_free_mb": 23805,
+          "util_percent": 0,
+          "temperature_c": 45,
+          "graphics_clock_mhz": 210,
+          "memory_clock_mhz": 405,
+          "memory_used_percent": 1.038104543234001,
+          "busy": false
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "in_dim_0": 1,
+  "in_dim_1": 128,
+  "in_dim_2": 128,
+  "in_dim_3": 3,
+  "device_analytics": {
+    "timestamp": "2026-12-02T12:23:56.019737+00:00",
+    "python_version": "3.10.12",
+    "ros_distro": "humble",
+    "cpu_cores": 16,
+    "cpu_affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "camera_cpu_affinity": null,
+    "cpu_frequencies": {
+      "cur_freq_mhz": 1772.250000000001,
+      "min_freq_mhz": 545.0,
+      "max_freq_mhz": 5050.0,
+      "scaling_governor": "performance"
+    },
+    "cpu_frequencies_before": {
+      "cur_freq_mhz": 1044.75,
+      "min_freq_mhz": 545.0,
+      "max_freq_mhz": 5050.0,
+      "scaling_governor": "performance"
+    },
+    "temperatures": {
+      "nvme": [
+        {
+          "label": "Composite",
+          "current_c": 32.85,
+          "high_c": 81.85,
+          "critical_c": 84.85
+        },
+        {
+          "label": "Sensor 1",
+          "current_c": 32.85,
+          "high_c": 65261.85,
+          "critical_c": 65261.85
+        },
+        {
+          "label": "Sensor 2",
+          "current_c": 35.85,
+          "high_c": 65261.85,
+          "critical_c": 65261.85
+        }
+      ],
+      "k10temp": [
+        {
+          "label": "Tctl",
+          "current_c": 48.875,
+          "high_c": null,
+          "critical_c": null
+        },
+        {
+          "label": "Tccd1",
+          "current_c": 35.25,
+          "high_c": null,
+          "critical_c": null
+        }
+      ],
+      "amdgpu": [
+        {
+          "label": "edge",
+          "current_c": 35.0,
+          "high_c": null,
+          "critical_c": null
+        }
+      ]
+    },
+    "temperatures_before": {
+      "nvme": [
+        {
+          "label": "Composite",
+          "current_c": 32.85,
+          "high_c": 81.85,
+          "critical_c": 84.85
+        },
+        {
+          "label": "Sensor 1",
+          "current_c": 32.85,
+          "high_c": 65261.85,
+          "critical_c": 65261.85
+        },
+        {
+          "label": "Sensor 2",
+          "current_c": 36.85,
+          "high_c": 65261.85,
+          "critical_c": 65261.85
+        }
+      ],
+      "k10temp": [
+        {
+          "label": "Tctl",
+          "current_c": 51.25,
+          "high_c": null,
+          "critical_c": null
+        },
+        {
+          "label": "Tccd1",
+          "current_c": 38.0,
+          "high_c": null,
+          "critical_c": null
+        }
+      ],
+      "amdgpu": [
+        {
+          "label": "edge",
+          "current_c": 35.0,
+          "high_c": null,
+          "critical_c": null
+        }
+      ]
+    },
+    "cpu_telemetry": {
+      "sampling_interval_seconds": 1.0,
+      "sample_count": 4,
+      "measurement_window_seconds": 3.9682685390580446,
+      "frequency_samples_are_diagnostic_only": true,
+      "samples": [
+        {
+          "elapsed_seconds": 0.0009035980328917503,
+          "process_cpu_percent": null,
+          "process_context_switches": {
+            "voluntary": 47,
+            "involuntary": 29
+          },
+          "per_core": [
+            {
+              "cpu": 0,
+              "utilization_percent": null,
+              "frequency_mhz": 4849.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 1,
+              "utilization_percent": null,
+              "frequency_mhz": 4761.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 2,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 3,
+              "utilization_percent": null,
+              "frequency_mhz": 4850.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 4,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 5,
+              "utilization_percent": null,
+              "frequency_mhz": 3923.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 6,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 7,
+              "utilization_percent": null,
+              "frequency_mhz": 4109.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 8,
+              "utilization_percent": null,
+              "frequency_mhz": 4737.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 9,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 10,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 11,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 12,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 13,
+              "utilization_percent": null,
+              "frequency_mhz": 3901.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 14,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 15,
+              "utilization_percent": null,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            }
+          ]
+        },
+        {
+          "elapsed_seconds": 1.0027750100707635,
+          "process_cpu_percent": 7.0,
+          "process_context_switches": {
+            "voluntary": 82,
+            "involuntary": 32
+          },
+          "per_core": [
+            {
+              "cpu": 0,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 4101.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 1,
+              "utilization_percent": 7.0,
+              "frequency_mhz": 4830.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 2,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 4454.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 3,
+              "utilization_percent": 12.1,
+              "frequency_mhz": 4726.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 4,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4594.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 5,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 3872.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 6,
+              "utilization_percent": 3.0,
+              "frequency_mhz": 3801.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 7,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 8,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4480.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 9,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 10,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 11,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 12,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 13,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 14,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 15,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            }
+          ],
+          "temperatures": {
+            "nvme": [
+              {
+                "label": "Composite",
+                "current_c": 32.85,
+                "high_c": 81.85,
+                "critical_c": 84.85
+              },
+              {
+                "label": "Sensor 1",
+                "current_c": 32.85,
+                "high_c": 65261.85,
+                "critical_c": 65261.85
+              },
+              {
+                "label": "Sensor 2",
+                "current_c": 36.85,
+                "high_c": 65261.85,
+                "critical_c": 65261.85
+              }
+            ],
+            "k10temp": [
+              {
+                "label": "Tctl",
+                "current_c": 52.5,
+                "high_c": null,
+                "critical_c": null
+              },
+              {
+                "label": "Tccd1",
+                "current_c": 38.75,
+                "high_c": null,
+                "critical_c": null
+              }
+            ],
+            "amdgpu": [
+              {
+                "label": "edge",
+                "current_c": 35.0,
+                "high_c": null,
+                "critical_c": null
+              }
+            ]
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce RTX 4090",
+              "driver": "580.65.06",
+              "memory_total_mb": 24564,
+              "memory_used_mb": 739,
+              "memory_free_mb": 23321,
+              "util_percent": 1,
+              "temperature_c": 48,
+              "graphics_clock_mhz": 2565,
+              "memory_clock_mhz": 10251
+            }
+          ]
+        },
+        {
+          "elapsed_seconds": 2.0228323499904945,
+          "process_cpu_percent": 3.9,
+          "process_context_switches": {
+            "voluntary": 113,
+            "involuntary": 38
+          },
+          "per_core": [
+            {
+              "cpu": 0,
+              "utilization_percent": 2.9,
+              "frequency_mhz": 4223.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 1,
+              "utilization_percent": 9.8,
+              "frequency_mhz": 4829.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 2,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 3,
+              "utilization_percent": 5.9,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 4,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 4459.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 5,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 6,
+              "utilization_percent": 2.9,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 7,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 8,
+              "utilization_percent": 2.9,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 9,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4554.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 10,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 11,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 4314.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 12,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4034.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 13,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 14,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 15,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            }
+          ],
+          "temperatures": {
+            "nvme": [
+              {
+                "label": "Composite",
+                "current_c": 32.85,
+                "high_c": 81.85,
+                "critical_c": 84.85
+              },
+              {
+                "label": "Sensor 1",
+                "current_c": 32.85,
+                "high_c": 65261.85,
+                "critical_c": 65261.85
+              },
+              {
+                "label": "Sensor 2",
+                "current_c": 36.85,
+                "high_c": 65261.85,
+                "critical_c": 65261.85
+              }
+            ],
+            "k10temp": [
+              {
+                "label": "Tctl",
+                "current_c": 51.0,
+                "high_c": null,
+                "critical_c": null
+              },
+              {
+                "label": "Tccd1",
+                "current_c": 35.25,
+                "high_c": null,
+                "critical_c": null
+              }
+            ],
+            "amdgpu": [
+              {
+                "label": "edge",
+                "current_c": 35.0,
+                "high_c": null,
+                "critical_c": null
+              }
+            ]
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce RTX 4090",
+              "driver": "580.65.06",
+              "memory_total_mb": 24564,
+              "memory_used_mb": 739,
+              "memory_free_mb": 23321,
+              "util_percent": 1,
+              "temperature_c": 48,
+              "graphics_clock_mhz": 2565,
+              "memory_clock_mhz": 10251
+            }
+          ]
+        },
+        {
+          "elapsed_seconds": 3.044600066030398,
+          "process_cpu_percent": 4.9,
+          "process_context_switches": {
+            "voluntary": 145,
+            "involuntary": 47
+          },
+          "per_core": [
+            {
+              "cpu": 0,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 1,
+              "utilization_percent": 5.9,
+              "frequency_mhz": 4688.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 2,
+              "utilization_percent": 3.9,
+              "frequency_mhz": 4264.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 3,
+              "utilization_percent": 12.7,
+              "frequency_mhz": 4091.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 4,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4067.9999999999995,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 5,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 6,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 7,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 3757.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 8,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4043.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 9,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 4380.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 10,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 11,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4430.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 12,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 13,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4053.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 14,
+              "utilization_percent": 0.0,
+              "frequency_mhz": 4072.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            },
+            {
+              "cpu": 15,
+              "utilization_percent": 1.0,
+              "frequency_mhz": 545.0,
+              "min_frequency_mhz": 545.0,
+              "max_frequency_mhz": 5050.0
+            }
+          ],
+          "temperatures": {
+            "nvme": [
+              {
+                "label": "Composite",
+                "current_c": 32.85,
+                "high_c": 81.85,
+                "critical_c": 84.85
+              },
+              {
+                "label": "Sensor 1",
+                "current_c": 32.85,
+                "high_c": 65261.85,
+                "critical_c": 65261.85
+              },
+              {
+                "label": "Sensor 2",
+                "current_c": 36.85,
+                "high_c": 65261.85,
+                "critical_c": 65261.85
+              }
+            ],
+            "k10temp": [
+              {
+                "label": "Tctl",
+                "current_c": 49.75,
+                "high_c": null,
+                "critical_c": null
+              },
+              {
+                "label": "Tccd1",
+                "current_c": 36.125,
+                "high_c": null,
+                "critical_c": null
+              }
+            ],
+            "amdgpu": [
+              {
+                "label": "edge",
+                "current_c": 35.0,
+                "high_c": null,
+                "critical_c": null
+              }
+            ]
+          },
+          "gpus": [
+            {
+              "index": 0,
+              "name": "NVIDIA GeForce RTX 4090",
+              "driver": "580.65.06",
+              "memory_total_mb": 24564,
+              "memory_used_mb": 739,
+              "memory_free_mb": 23321,
+              "util_percent": 1,
+              "temperature_c": 48,
+              "graphics_clock_mhz": 2565,
+              "memory_clock_mhz": 10251
+            }
+          ]
+        }
+      ],
+      "sampling_errors": []
+    },
+    "onnxruntime_version": "1.23.2",
+    "onnx_num_threads": 2,
+    "providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "warmup_runs": 10,
+  "completed_warmups": 10
+}
