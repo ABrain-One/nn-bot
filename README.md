@@ -69,7 +69,7 @@ container reads the ONNX model and preprocessing manifest from the mounted
 `/models` directory and writes reports to the mounted `/results` directory.
 [Docker network isolation](https://docs.docker.com/engine/network/drivers/none/)
 
-#### Reporting the container demo in a thesis
+#### Reporting the container demo
 
 Use the container to reproduce the **local ROS 2 baseline**. Keep the built
 image and record its image ID or registry digest, the repository revision, and
