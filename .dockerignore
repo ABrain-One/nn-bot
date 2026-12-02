@@ -1,6 +1,7 @@
 **
 !Dockerfile
 !requirements.txt
+!requirements-gpu.txt
 !ab/
 !ab/__init__.py
 !ab/bot/

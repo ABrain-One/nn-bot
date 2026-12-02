@@ -1,4 +1,4 @@
-"""Run the CPU demo and measure delivery from camera to subscriber."""
+"""Run the ROS demo and measure delivery from camera to subscriber."""
 
 import argparse
 from contextlib import ExitStack
@@ -59,7 +59,7 @@ def wait_for(predicate, timeout, description, processes):
         sleep(0.05)
 
 
-def run_demo(model, dataset, results_dir):
+def run_demo(model, dataset, results_dir, *, onnx_provider="cpu"):
     results_dir.mkdir(parents=True, exist_ok=True)
     run = Path(mkdtemp(prefix="run-", dir=results_dir))
     os.environ.setdefault("ROS_LOCALHOST_ONLY", "1")
@@ -83,7 +83,7 @@ def run_demo(model, dataset, results_dir):
             model_path=model,
             dataset=dataset,
             results_dir=run,
-            onnx_execution_mode="cpu",
+            onnx_execution_mode=onnx_provider,
             onnx_num_threads=2,
             input_topic=CAMERA_TOPIC,
             output_topic=RESULT_TOPIC,
@@ -177,13 +177,14 @@ def main():
     parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--dataset", default="cifar-10")
     parser.add_argument("--results-dir", required=True, type=Path)
+    parser.add_argument("--onnx-provider", choices=("cpu", "cuda"), default="cpu")
     args = parser.parse_args()
     model = args.model.resolve()
     for path in (model, model.with_suffix(".preprocess.json")):
         if not path.is_file():
             parser.error(f"Demo input is missing: {path}")
     try:
-        run_demo(model, args.dataset, args.results_dir.resolve())
+        run_demo(model, args.dataset, args.results_dir.resolve(), onnx_provider=args.onnx_provider)
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
         sys.exit(f"Demo stopped. {error}")
 

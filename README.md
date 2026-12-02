@@ -41,6 +41,29 @@ camera-to-subscriber p99, and how many source frames missed the 33 ms deadline.
 Each run saves its logs and JSON reports in a fresh `nn-bot-results/run-*`
 directory.
 
+#### Run the demo on an NVIDIA GPU
+
+Install and configure the NVIDIA Container Toolkit on the Linux host. Check
+that `docker run --rm --runtime=nvidia --gpus all ubuntu:22.04 nvidia-smi -L`
+lists your GPU before running the demo. [NVIDIA setup guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+
+From the repository root, use the same AirNet files as the CPU demo.
+
+```bash
+docker build --target cuda -t nn-bot:humble-demo-cuda .
+mkdir -p nn-bot-results
+docker run --rm --init --runtime=nvidia --gpus all --network none \
+    --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$PWD/_work/onnx/cifar-10,dst=/models,readonly" \
+    --mount "type=bind,src=$PWD/nn-bot-results,dst=/results" \
+    nn-bot:humble-demo-cuda
+```
+
+The CUDA target packages ONNX Runtime GPU and its CUDA dependencies. It
+starts the same demo with `--onnx-provider cuda`, which disables CPU fallback.
+Check `onnxruntime_provider` for `CUDAExecutionProvider` in the saved AirNet
+report. The inference timing still measures the host-side ONNX Runtime call.
+
 #### Where Docker sits
 
 Docker Engine starts the ROS 2 processes inside the container. The image
@@ -54,7 +77,7 @@ and I/O, so host load and CPU limits can affect the timings.
 flowchart TB
     subgraph Demo[NN-Bot container]
         Camera[Synthetic camera] -->|ROS 2 image topic| Inference[NN-Bot inference node]
-        Inference -->|Model call| Runtime[ONNX Runtime CPU]
+        Inference -->|Model call| Runtime[ONNX Runtime]
         Inference -->|ROS 2 result topic| Subscriber[Results subscriber]
     end
     Docker[Docker Engine] -. Starts .-> Demo
