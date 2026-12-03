@@ -1,0 +1,275 @@
+"""Compare CPU and strict CUDA delivery on paired ROS 2 video replays."""
+
+import argparse
+from collections import Counter
+from contextlib import ExitStack
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+from statistics import median
+import subprocess
+import sys
+from time import sleep
+
+import cv2
+import onnxruntime as ort
+
+from ab.bot.demo import ros_command, start_process, wait_for
+from ab.bot.frame_trace import read_observations, summarize_frames
+from ab.bot.inference import model_preprocessing
+from ab.bot.replay_selection import compare_selectors
+from ab.bot.runtime import timing_stats
+
+
+CAMERA_TOPIC = "/nn_bot_delivery/camera"
+RESULT_TOPIC = "/nn_bot_delivery/results"
+CAMERA_RATE = 30.0
+DEADLINE_MS = 33.0
+WARMUP_INFERENCES = 30
+FIRST_SCORED_FRAME = 61
+LAST_SCORED_FRAME = 300
+REPLAY_FRAMES = 480
+CALIBRATION = (1, 2, 3)
+HOLDOUT = (4, 5, 6)
+MATCHES = (("idle", "cpu"), ("idle", "cuda"), ("tracking", "cpu"), ("tracking", "cuda"))
+
+
+def write_json(path, value):
+    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def fingerprint(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return {"path": str(path), "sha256": digest.hexdigest()}
+
+
+def score_run(run, round_number, condition, provider, threads, replay_frames=REPLAY_FRAMES):
+    source = list(read_observations(run / "source.jsonl"))
+    if [row["frame_number"] for row in source] != list(range(1, replay_frames + 1)):
+        raise ValueError(f"{run}: incomplete or unordered source replay")
+    window = source[FIRST_SCORED_FRAME - 1:LAST_SCORED_FRAME]
+    inference = list(read_observations(run / "inference.jsonl"))
+    subscriber = list(read_observations(run / "subscriber.jsonl"))
+    summary = summarize_frames(
+        window, subscriber, round(DEADLINE_MS * 1_000_000), inference_rows=inference,
+    )
+    write_json(run / "replay-to-subscriber.json", summary)
+    if not 0.99 * CAMERA_RATE <= summary["observed_source_rate_hz"] <= 1.01 * CAMERA_RATE:
+        raise ValueError(f"{run}: replay rate fell outside 1% of {CAMERA_RATE} Hz")
+    ros_reports = list(run.glob("*/robot_*.json"))
+    if len(ros_reports) != 1:
+        raise ValueError(f"{run}: expected one timing report after replay")
+    ros_report, = ros_reports
+    report = json.loads(ros_report.read_text(encoding="utf-8"))
+    active = report["onnxruntime_active_providers"]
+    expected = {"cpu": "CPUExecutionProvider", "cuda": "CUDAExecutionProvider"}[provider]
+    if report["onnxruntime_execution_mode"] != provider or active[0] != expected:
+        raise ValueError(f"{run}: unexpected runtime providers {active}")
+    if report["onnxruntime_inference_time_scope"] != "session_run_only":
+        raise ValueError(f"{run}: expected host timing around session.run()")
+    if report["clock_inconsistency_frames"] or report["failed_frames"]:
+        raise ValueError(f"{run}: inference error or inconsistent source and node clocks")
+
+    keys = {tuple(row["frame_key"]) for row in window}
+    window_stamps = {key[1] for key in keys}
+    publish_stamps = {
+        row["frame_key"][1] for row in inference
+        if row["stage"] == "publish"
+    }
+    observed = report["frame_observations"]
+    host_samples = report["onnxruntime_latency_ns"]["samples"]
+    if len(host_samples) != len(observed) or not observed:
+        raise ValueError(f"{run}: invalid pairing between host timings and image observations")
+    if observed[0]["source_ros_ns"] > min(window_stamps):
+        raise ValueError(f"{run}: warm-up overlapped the scoring window")
+    if observed[-1]["source_ros_ns"] <= max(window_stamps):
+        raise ValueError(f"{run}: node saved its timing report during the scoring window")
+    scored_samples = [
+        ns for row, ns in zip(observed, host_samples, strict=True)
+        if row["source_ros_ns"] in window_stamps
+    ]
+    if len(scored_samples) != len(window_stamps & publish_stamps):
+        raise ValueError(f"{run}: scored publications and host timings do not match")
+    receipts = Counter(tuple(row["frame_key"]) for row in subscriber)
+    consumer = summary["camera_to_consumer_latency_ns"]
+    if consumer is None:
+        raise ValueError(f"{run}: all results missing, so the selector cannot rank consumer p99")
+    load_rows = list(read_observations(run / "load.jsonl")) if condition == "tracking" else []
+    load_samples = [row["work_ns"] for row in load_rows if tuple(row["frame_key"]) in keys]
+    if condition == "tracking" and not load_samples:
+        raise ValueError(f"{run}: tracking workload did not process any scored frames")
+
+    return {
+        "round": round_number,
+        "condition": condition,
+        "variant": provider,
+        "threads": threads,
+        "frames": summary["source_frames"],
+        "received": summary["received_frames"],
+        "missing": summary["missing_frames"],
+        "late": summary["late_received_frames"],
+        "duplicates": sum(max(0, receipts[key] - 1) for key in keys),
+        "deadline_misses": summary["deadline_missed_frames"],
+        "miss_streak": summary["max_consecutive_missed_frames"],
+        "source_rate_hz": summary["observed_source_rate_hz"],
+        "host_samples": len(scored_samples),
+        "host_p99_ms": timing_stats(scored_samples)["p99"] / 1e6,
+        "consumer_p99_ms": consumer["p99"] / 1e6,
+        "consumer_max_ms": consumer["max"] / 1e6,
+        "stages": summary["inference_stages"],
+        "tracking_frames": len(load_samples),
+        "tracking_median_work_ms": median(load_samples) / 1e6 if load_samples else None,
+        "node_quality_errors": report["measurement_quality_errors"],
+        "directory": run.name,
+    }
+
+
+def run_replay(root, video, model, manifest, round_number, condition, provider, threads):
+    run = root / f"round-{round_number}-{condition}-{provider}"
+    run.mkdir()
+    commands = {
+        "subscriber": [
+            sys.executable, "-m", "ab.bot.frame_trace", "listen",
+            RESULT_TOPIC, str(run / "subscriber.jsonl"),
+        ],
+        "inference": ros_command(
+            "ab.bot.port", model_path=model, preprocessing_manifest=manifest,
+            dataset="cifar-10", results_dir=run, onnx_execution_mode=provider,
+            onnx_num_threads=threads, input_topic=CAMERA_TOPIC, output_topic=RESULT_TOPIC,
+            ready_topic="/nn_bot_delivery/ready", trace_output_frames="true",
+            inference_trace_path=run / "inference.jsonl", camera_rate_hz=CAMERA_RATE,
+            startup_drop_frames=0, warmup_runs=WARMUP_INFERENCES, iterations=LAST_SCORED_FRAME,
+            deadline_ms=DEADLINE_MS, exit_after_benchmark="false",
+        ),
+    }
+    if condition == "tracking":
+        commands["load"] = [
+            sys.executable, "-m", "ab.bot.replay_worker", "load", "--topic",
+            CAMERA_TOPIC, "--log", str(run / "load.jsonl"),
+        ]
+    commands["replay"] = [
+        sys.executable, "-m", "ab.bot.replay_worker", "play", str(video),
+        str(run / "source.jsonl"), "--topic", CAMERA_TOPIC,
+        "--frames", str(REPLAY_FRAMES), "--rate", str(CAMERA_RATE),
+        "--subscribers", "2" if condition == "tracking" else "1",
+    ]
+    write_json(run / "commands.json", commands)
+    with ExitStack() as stack:
+        processes = {}
+        for role, command in commands.items():
+            log = run / f"{role}.log"
+            process = start_process(stack, command, log)
+            processes[process] = log
+            if role in ("inference", "load"):
+                marker = "[NN_BOT_READY]" if role == "inference" else "READY"
+                wait_for(lambda: marker in log.read_text(), 45, f"{role} readiness", processes)
+            if role == "replay":
+                processes.pop(process)
+                if process.wait(timeout=REPLAY_FRAMES / CAMERA_RATE + 45):
+                    raise RuntimeError(f"Replay failed. See {log}")
+        for process, log in processes.items():
+            if process.poll() is not None:
+                raise RuntimeError(f"{log.stem} exited early. See {log}")
+        sleep(0.5)
+
+    record = score_run(run, round_number, condition, provider, threads)
+    write_json(run / "result.json", record)
+    print(
+        f"{run.name}: host p99 {record['host_p99_ms']:.3f} ms, "
+        f"{record['deadline_misses']}/{record['frames']} deadline misses",
+        flush=True,
+    )
+    return record
+
+
+def compare(runs):
+    report = compare_selectors(runs, CALIBRATION, HOLDOUT)
+    held_out = [row for row in runs if row["round"] in HOLDOUT]
+    report["all_candidates_on_holdout"] = []
+    for condition, provider in MATCHES:
+        rows = [r for r in held_out if r["condition"] == condition and r["variant"] == provider]
+        report["all_candidates_on_holdout"].append({
+            "variant": provider,
+            "condition": condition,
+            "runs": len(rows),
+            "frames": sum(r["frames"] for r in rows),
+            "missing": sum(r["missing"] for r in rows),
+            "late": sum(r["late"] for r in rows),
+            "duplicates": sum(r["duplicates"] for r in rows),
+            "deadline_misses": sum(r["deadline_misses"] for r in rows),
+            "median_host_p99_ms": median(r["host_p99_ms"] for r in rows),
+            "median_consumer_p99_ms": median(r["consumer_p99_ms"] for r in rows),
+            "max_consumer_ms": max(r["consumer_max_ms"] for r in rows),
+        })
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--video", type=Path, required=True)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--preprocessing-manifest", type=Path)
+    parser.add_argument("--output", type=Path, required=True, help="New run directory")
+    parser.add_argument("--threads", type=int, default=4)
+    args = parser.parse_args()
+    if args.threads < 1:
+        parser.error("--threads must be positive")
+    if "CUDAExecutionProvider" not in ort.get_available_providers():
+        parser.error("Use a CUDA-enabled ONNX Runtime for both CPU and CUDA trials")
+    video, model, root = args.video.resolve(), args.model.resolve(), args.output.resolve()
+    _, manifest = model_preprocessing(model, args.preprocessing_manifest)
+    if manifest is None:
+        parser.error("Supply the model's preprocessing manifest")
+    manifest = manifest.resolve()
+    root.mkdir(parents=True)
+    os.environ.setdefault("ROS_LOCALHOST_ONLY", "1")
+    os.environ.setdefault("ROS_LOG_DIR", str(root / "ros-log"))
+    ros_domain = os.environ.get("ROS_DOMAIN_ID")
+    if ros_domain is None:
+        parser.error("Set ROS_DOMAIN_ID to an unused local domain")
+    schedule = [
+        (round_number, condition, provider)
+        for round_number in (*CALIBRATION, *HOLDOUT)
+        for condition, provider in (MATCHES if round_number % 2 else reversed(MATCHES))
+    ]
+    gpu = subprocess.run(
+        ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
+        text=True, capture_output=True, check=True,
+    ).stdout.strip()
+    write_json(root / "protocol.json", {
+        "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "command": sys.argv,
+        "model": fingerprint(model), "preprocessing_manifest": fingerprint(manifest),
+        "video": fingerprint(video),
+        "code": {
+            name: fingerprint(Path(__file__).with_name(name))
+            for name in ("inference.py", "port.py", "replay_benchmark.py", "replay_worker.py")
+        },
+        "platform": platform.platform(),
+        "gpu_driver": gpu,
+        "affinity": sorted(os.sched_getaffinity(0)),
+        "ros_domain_id": ros_domain,
+        "onnxruntime_version": ort.__version__,
+        "opencv_version": cv2.__version__,
+        "onnx_threads": args.threads,
+        "rate_hz": CAMERA_RATE, "deadline_ms": DEADLINE_MS,
+        "warmup_inferences": WARMUP_INFERENCES,
+        "scored_source_frames": [FIRST_SCORED_FRAME, LAST_SCORED_FRAME],
+        "total_source_frames": REPLAY_FRAMES,
+        "calibration_rounds": CALIBRATION, "holdout_rounds": HOLDOUT,
+        "schedule": schedule,
+    })
+    runs = []
+    for round_number, condition, provider in schedule:
+        runs.append(run_replay(root, video, model, manifest, round_number, condition, provider, args.threads))
+        sleep(1)
+    write_json(root / "comparison.json", compare(runs))
+
+
+if __name__ == "__main__":
+    main()

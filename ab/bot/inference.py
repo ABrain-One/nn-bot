@@ -114,11 +114,12 @@ class InferenceEngine:
                 f"Strict ONNX {onnx_execution_mode.upper()} mode requested "
                 f"{expected_provider}, but the session activated {active_providers}"
             )
+        if onnx_execution_mode == "cuda":
+            self.session.disable_fallback()
         self.model_input = self.session.get_inputs()[0]
         self.cuda_device_input = None
         self.cuda_input_signature = None
         if cuda_io_binding:
-            self.session.disable_fallback()
             self.cuda_binding = self.session.io_binding()
             self.cuda_run_options = ort.RunOptions()
             self.cuda_run_options.add_run_config_entry(

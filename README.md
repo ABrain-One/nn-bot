@@ -791,6 +791,55 @@ python -m ab.bot.replay_selection --calibration 1 2 --holdout 3 4 -- \
     "$MODEL_DIR"/runs/round-*/result.json > "$MODEL_DIR/selector-comparison.json"
 ```
 
+### Compare CPU and CUDA delivery under load
+
+Use the [CUDA environment](#cuda-setup) for both providers so the ONNX
+Runtime build stays the same. Supply one video with at least 480 decodable
+frames and the model with its preprocessing manifest. Choose an unused ROS
+domain and adjust the CPU list to four physical cores on the test machine.
+
+```bash
+export ROS_DOMAIN_ID=121 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+taskset -c 0-3 python -m ab.bot.replay_benchmark \
+    --video "$VIDEO" --model _work/onnx/cifar-10/AirNet.onnx \
+    --threads 4 --output nn-bot-results/delivery-under-load
+```
+
+Each of six rounds runs CPU and strict CUDA with and without a concurrent
+ROS subscriber that tracks image features using OpenCV. The run order
+reverses on alternating rounds. Every trial replays the same frames at
+30 Hz and scores source frames 61–300 against a 33 ms deadline. Latency
+starts at the image timestamp assigned immediately before replay
+publication. The tracking node is a workstation proxy for concurrent
+onboard perception. Repeat the experiment with the deployed robot workload
+to measure that system.
+
+`protocol.json` records the inputs and experiment settings. Each trial
+saves its commands, ROS report, raw traces, and `result.json`. The latter
+includes host-side ONNX Runtime p99 for completed inferences in the scored
+source window. Subscriber deadline misses count late and missing results.
+`comparison.json` uses rounds 1–3 to select providers with the two
+rules above, then reports rounds 4–6 for both providers by load condition.
+Compare miss counts across providers even if both calibration rules
+selected the same one.
+
+In the AirNet workstation study, both calibration rules selected CUDA.
+With tracking active, held-out CPU runs missed 99 of 720 source frames and
+CUDA runs missed 1 of 720. All of these misses occurred before the
+inference callback. The median subscriber p99 for CPU under tracking load
+was 25.95 ms, even though 99 source frames had no result.
+[Comparison](stats/AirNet/held-out-delivery/comparison.json) ·
+[Per-trial results](stats/AirNet/held-out-delivery/trials.csv) ·
+[Protocol](stats/AirNet/held-out-delivery/protocol.json)
+
+For the stationary robot smoke test, predefine two views with centered
+toy airplane and automobile targets. Record the camera setup and expected
+AirNet top-1 label for each view before the run. After warm-up, score 120
+consecutive source frames per view with the live camera and onboard
+computer. Confirm one on-time result per source frame and check the top-1
+result for a preselected frame in each view. Use a separate labeled camera
+dataset for an accuracy claim.
+
 ## Run in the background
 
 The launcher uses the repository's `.venv`, keeps a benchmark running after

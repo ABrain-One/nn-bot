@@ -1,0 +1,184 @@
+{
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "lowest_host_p99": {
+    "variant": "cuda",
+    "threads": 4,
+    "calibration": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.48461754999999995,
+      "median_consumer_p99_ms": 5.413198345
+    },
+    "holdout": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 3,
+      "missing": 3,
+      "late": 0,
+      "miss_rate": 0.0020833333333333333,
+      "median_host_p99_ms": 0.4892475999999998,
+      "median_consumer_p99_ms": 5.632007594999999
+    },
+    "holdout_by_condition": {
+      "idle": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 2,
+        "missing": 2,
+        "late": 0,
+        "miss_rate": 0.002777777777777778,
+        "median_host_p99_ms": 0.4887295999999997,
+        "median_consumer_p99_ms": 4.63315101
+      },
+      "tracking": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 1,
+        "missing": 1,
+        "late": 0,
+        "miss_rate": 0.001388888888888889,
+        "median_host_p99_ms": 0.5101272999999997,
+        "median_consumer_p99_ms": 6.70515422
+      }
+    }
+  },
+  "fewest_deadline_misses": {
+    "variant": "cuda",
+    "threads": 4,
+    "calibration": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.48461754999999995,
+      "median_consumer_p99_ms": 5.413198345
+    },
+    "holdout": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 3,
+      "missing": 3,
+      "late": 0,
+      "miss_rate": 0.0020833333333333333,
+      "median_host_p99_ms": 0.4892475999999998,
+      "median_consumer_p99_ms": 5.632007594999999
+    },
+    "holdout_by_condition": {
+      "idle": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 2,
+        "missing": 2,
+        "late": 0,
+        "miss_rate": 0.002777777777777778,
+        "median_host_p99_ms": 0.4887295999999997,
+        "median_consumer_p99_ms": 4.63315101
+      },
+      "tracking": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 1,
+        "missing": 1,
+        "late": 0,
+        "miss_rate": 0.001388888888888889,
+        "median_host_p99_ms": 0.5101272999999997,
+        "median_consumer_p99_ms": 6.70515422
+      }
+    }
+  },
+  "calibration_candidates": [
+    {
+      "variant": "cpu",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 82,
+      "missing": 82,
+      "late": 0,
+      "miss_rate": 0.05694444444444444,
+      "median_host_p99_ms": 17.244930770000003,
+      "median_consumer_p99_ms": 22.055107665
+    },
+    {
+      "variant": "cuda",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.48461754999999995,
+      "median_consumer_p99_ms": 5.413198345
+    }
+  ],
+  "all_candidates_on_holdout": [
+    {
+      "variant": "cpu",
+      "condition": "idle",
+      "runs": 3,
+      "frames": 720,
+      "missing": 5,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 5,
+      "median_host_p99_ms": 14.408164739999997,
+      "median_consumer_p99_ms": 18.887441,
+      "max_consumer_ms": 21.336568
+    },
+    {
+      "variant": "cuda",
+      "condition": "idle",
+      "runs": 3,
+      "frames": 720,
+      "missing": 2,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 2,
+      "median_host_p99_ms": 0.4887295999999997,
+      "median_consumer_p99_ms": 4.63315101,
+      "max_consumer_ms": 4.766791
+    },
+    {
+      "variant": "cpu",
+      "condition": "tracking",
+      "runs": 3,
+      "frames": 720,
+      "missing": 99,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 99,
+      "median_host_p99_ms": 21.95084105,
+      "median_consumer_p99_ms": 25.947726650000003,
+      "max_consumer_ms": 28.399995
+    },
+    {
+      "variant": "cuda",
+      "condition": "tracking",
+      "runs": 3,
+      "frames": 720,
+      "missing": 1,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 1,
+      "median_host_p99_ms": 0.5101272999999997,
+      "median_consumer_p99_ms": 6.70515422,
+      "max_consumer_ms": 6.984576
+    }
+  ]
+}

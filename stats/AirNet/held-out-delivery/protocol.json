@@ -1,0 +1,223 @@
+{
+  "revision": "9065a43a4bdc8b3b5661e99a2576ddda8f2dd9ce",
+  "command": [
+    "ab/bot/replay_benchmark.py",
+    "--video",
+    "_work/delivery-under-load/vtest.avi",
+    "--model",
+    "_work/onnx/cifar-10/AirNet.onnx",
+    "--output",
+    "nn-bot-results/delivery-under-load-2026-12-02-paired",
+    "--threads",
+    "4"
+  ],
+  "model": {
+    "path": "_work/onnx/cifar-10/AirNet.onnx",
+    "sha256": "715a7299723b293cd40fd4b1e8de29b1f2e1af88e762d3b32eb50d07bf14b689"
+  },
+  "preprocessing_manifest": {
+    "path": "_work/onnx/cifar-10/AirNet.preprocess.json",
+    "sha256": "4fc249eb291ad3b8bdfc999b842eed8ac9884a6f050d371be980b99c43db0c7c"
+  },
+  "video": {
+    "path": "_work/delivery-under-load/vtest.avi",
+    "sha256": "45cddc9490be69345cbdab64ca583be65987e864ca408038e648db99e10516cf"
+  },
+  "code": {
+    "inference.py": {
+      "path": "ab/bot/inference.py",
+      "sha256": "cdd20c4f83f64450c9e594abd83518205b7a440ba11039e32b5e06955e661085"
+    },
+    "port.py": {
+      "path": "ab/bot/port.py",
+      "sha256": "b6a4ba822af49732bc01cebda09977d2069cc99d8e41c2465ce7a5b1dff01efb"
+    },
+    "replay_benchmark.py": {
+      "path": "ab/bot/replay_benchmark.py",
+      "sha256": "83f810c6e31d4ac176737c22f346f7e6836840d5e0c8b9f968a60d6a4cbce5a1"
+    },
+    "replay_worker.py": {
+      "path": "ab/bot/replay_worker.py",
+      "sha256": "969e5186ab30350601e85d611280ac3177030c19c18902266562fff0a2b469a8"
+    }
+  },
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "gpu_driver": "NVIDIA GeForce RTX 4090, 580.65.06",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "ros_domain_id": "121",
+  "onnxruntime_version": "1.23.2",
+  "opencv_version": "4.5.4",
+  "onnx_threads": 4,
+  "rate_hz": 30.0,
+  "deadline_ms": 33.0,
+  "warmup_inferences": 30,
+  "scored_source_frames": [
+    61,
+    300
+  ],
+  "total_source_frames": 390,
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "schedule": [
+    [
+      1,
+      "idle",
+      "cpu"
+    ],
+    [
+      1,
+      "idle",
+      "cuda"
+    ],
+    [
+      1,
+      "tracking",
+      "cpu"
+    ],
+    [
+      1,
+      "tracking",
+      "cuda"
+    ],
+    [
+      2,
+      "tracking",
+      "cuda"
+    ],
+    [
+      2,
+      "tracking",
+      "cpu"
+    ],
+    [
+      2,
+      "idle",
+      "cuda"
+    ],
+    [
+      2,
+      "idle",
+      "cpu"
+    ],
+    [
+      3,
+      "idle",
+      "cpu"
+    ],
+    [
+      3,
+      "idle",
+      "cuda"
+    ],
+    [
+      3,
+      "tracking",
+      "cpu"
+    ],
+    [
+      3,
+      "tracking",
+      "cuda"
+    ],
+    [
+      4,
+      "tracking",
+      "cuda"
+    ],
+    [
+      4,
+      "tracking",
+      "cpu"
+    ],
+    [
+      4,
+      "idle",
+      "cuda"
+    ],
+    [
+      4,
+      "idle",
+      "cpu"
+    ],
+    [
+      5,
+      "idle",
+      "cpu"
+    ],
+    [
+      5,
+      "idle",
+      "cuda"
+    ],
+    [
+      5,
+      "tracking",
+      "cpu"
+    ],
+    [
+      5,
+      "tracking",
+      "cuda"
+    ],
+    [
+      6,
+      "tracking",
+      "cuda"
+    ],
+    [
+      6,
+      "tracking",
+      "cpu"
+    ],
+    [
+      6,
+      "idle",
+      "cuda"
+    ],
+    [
+      6,
+      "idle",
+      "cpu"
+    ]
+  ],
+  "ros_distribution": "humble",
+  "rmw_implementation": "rmw_fastrtps_cpp",
+  "cpu": "AMD Ryzen 7 7800X3D",
+  "clip_reference": "https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi",
+  "raw_results_directory": "nn-bot-results/delivery-under-load-2026-12-02-paired",
+  "continuation": {
+    "rounds": [
+      5,
+      6
+    ],
+    "reason": "A first-attempt CPU tracking trial scored every source frame but published only 327 results across the entire replay, leaving fewer than 300 completed measured inferences after 30 warmup inferences. The whole round was repeated with additional post-score frames. Source frames 61\u2013300, conditions, and scoring are unchanged.",
+    "total_source_frames": 480,
+    "code": {
+      "replay_benchmark.py": {
+        "path": "ab/bot/replay_benchmark.py",
+        "sha256": "562e392de12ee8ad643f2e7b5a0810e5267adcc3f30d38d6e7f1b441e1d455a3"
+      }
+    }
+  },
+  "round_5_first_attempt": {
+    "condition": "tracking",
+    "provider": "cpu",
+    "source_frames_scored": 240,
+    "missing": 39,
+    "late": 0,
+    "host_timing_report": null
+  }
+}
