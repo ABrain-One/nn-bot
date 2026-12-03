@@ -77,7 +77,7 @@ def run_demo(model, dataset, results_dir, *, onnx_provider="cpu"):
     echo_log = run / "ros2-echo.log"
 
     with ExitStack() as stack:
-        # Keep sensor QoS because the Python camera publishes best-effort images.
+        # Match the synthetic camera's best-effort QoS.
         inference_command = ros_command(
             "ab.bot.port",
             model_path=model,
@@ -141,7 +141,7 @@ def run_demo(model, dataset, results_dir, *, onnx_provider="cpu"):
     measured = record["frame_observations"]
     start_stamp = measured[0]["source_ros_ns"]
     end_stamp = measured[-1]["source_ros_ns"]
-    # Count frames at the camera so missing results still count toward the deadline.
+    # Use the camera log so a frame with no result still counts as a miss.
     source_rows = [
         row for row in read_observations(source_trace)
         if start_stamp <= row["frame_key"][1] <= end_stamp
@@ -162,7 +162,7 @@ def run_demo(model, dataset, results_dir, *, onnx_provider="cpu"):
     for label, timing in (
         ("ONNX Runtime", record["onnxruntime_latency_ns"]),
         ("Preprocess to publish", record["latency_ns"]),
-        ("Camera to subscriber", trace["camera_to_consumer_latency_ns"]),
+        ("Image stamp to subscriber", trace["camera_to_consumer_latency_ns"]),
     ):
         if timing:
             print(f"{label} p99: {timing['p99'] / 1e6:.3f} ms")

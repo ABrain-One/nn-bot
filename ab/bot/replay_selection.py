@@ -1,4 +1,4 @@
-"""Compare replay selections by inference p99 and deadline misses on held-out rounds."""
+"""Compare configurations picked by inference p99 and deadline misses on held-out rounds."""
 
 import argparse
 from collections import defaultdict

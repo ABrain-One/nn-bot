@@ -8,7 +8,7 @@ sudo locale-gen en_US en_US.UTF-8
 sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
 export LANG=en_US.UTF-8
 
-echo "Ensuring Universe repository is enabled..."
+echo "Enabling the Ubuntu Universe repository..."
 sudo apt install -y software-properties-common
 sudo add-apt-repository -y universe
 
@@ -35,7 +35,7 @@ echo "Initializing rosdep..."
 sudo rosdep init || true   # may already be initialized
 rosdep update
 
-echo "Adding ROS 2 environment to .bashrc..."
+echo "Adding ROS 2 setup to .bashrc..."
 grep -qxF 'source /opt/ros/humble/setup.bash' ~/.bashrc \
   || echo 'source /opt/ros/humble/setup.bash' >> ~/.bashrc
 

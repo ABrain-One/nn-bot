@@ -1,19 +1,17 @@
 # NN-Bot
 
-NN-Bot runs and benchmarks ONNX vision models in ROS 2. The inference node
-reads images from a camera topic, preprocesses them, and runs the model with
-ONNX Runtime. It publishes the model's first output on a result topic.
+NN-Bot runs and benchmarks ONNX vision models in ROS 2. It preprocesses
+images from a camera topic, runs the model with ONNX Runtime, and publishes
+the model's first output on a result topic.
 
-Benchmark reports break down inference and ROS processing time so you can
-compare CPU and CUDA runs and count deadline misses. Frame tracing follows
-each image from the camera publisher to the results subscriber and shows
-where frames were lost. [Benchmark report guide](#read-a-benchmark-report)
+Benchmark reports break down inference and ROS processing time for CPU and
+CUDA runs. Frame traces track each image through to the results subscriber
+and count lost frames and deadline misses. [Benchmark report guide](#read-a-benchmark-report)
 
-Start with an existing ONNX file or use the NN-Dataset pipeline to export a
-trained model with its preprocessing settings and verify the export against
-PyTorch. You can benchmark against a live camera or use a synthetic camera to
-try the pipeline without a robot. The same ROS 2 demo runs directly on Linux
-and in Docker, with either CPU or NVIDIA CUDA inference.
+Use an existing ONNX file or export a trained NN-Dataset model with its
+preprocessing settings and check the export against PyTorch. Benchmarks can
+use live or synthetic camera input. The ROS 2 demo runs directly on Linux
+and in Docker, with CPU or NVIDIA CUDA inference.
 
 [Native Linux demo](#run-the-demo-directly-on-linux) ·
 [Docker demo](#run-the-demo-in-docker) ·
@@ -21,9 +19,8 @@ and in Docker, with either CPU or NVIDIA CUDA inference.
 
 ## Evaluation evidence
 
-One ROS 2 Humble Docker run used AirNet on an RTX 4090 and measured 120
-synthetic frames at about 30 Hz over 3.97 seconds. The committed report
-records these results. [AirNet Docker CUDA report](stats/AirNet/docker-cuda/robot_cifar-10_nn-bot-docker-cuda.json)
+In one ROS 2 Humble Docker run on an RTX 4090, AirNet processed 120 synthetic
+frames at about 30 Hz over 3.97 seconds. [AirNet Docker CUDA report](stats/AirNet/docker-cuda/robot_cifar-10_nn-bot-docker-cuda.json)
 
 | Metric | Result |
 | --- | ---: |
@@ -31,10 +28,9 @@ records these results. [AirNet Docker CUDA report](stats/AirNet/docker-cuda/robo
 | Synthetic image stamp to result publication, p99 / maximum | 5.049 / 5.664 ms |
 | Source-to-publication deadline misses at 33 ms | 0 of 120 measured frames |
 
-The recorded run passed the node's performance checks. Model correctness
-validation is pending in that report. The demo writes a separate
-`camera-to-subscriber.json` for subscriber timing. Physical-robot operation
-remains unverified.
+The run passed the node's performance checks. The report lists model
+correctness as pending. The demo saves subscriber timing separately in
+`camera-to-subscriber.json`. Physical-robot operation remains unverified.
 
 ## Setup
 
@@ -43,9 +39,9 @@ remains unverified.
 The Docker demo runs a synthetic 30 Hz camera, AirNet inference on CPU, and
 a results subscriber in one container. [ROS official Docker image guide](https://github.com/docker-library/docs/tree/master/ros#how-to-use-this-image)
 
-From the repository root, make sure `_work/onnx/cifar-10/` contains
-`AirNet.onnx` and `AirNet.preprocess.json`. If you need both files, follow the
-[AirNet export steps](#run-nn-dataset-models) with `--export-only`.
+Run from the repository root with `AirNet.onnx` and `AirNet.preprocess.json`
+in `_work/onnx/cifar-10/`. Generate both files with `--export-only` if needed.
+[AirNet export steps](#run-nn-dataset-models)
 
 ```bash
 docker build -t nn-bot:humble-demo .
@@ -57,13 +53,13 @@ docker run --rm --init --network none \
     nn-bot:humble-demo
 ```
 
-The demo publishes 160×120 `rgb8` images at 30 Hz, skips five startup frames,
-warms up for ten inferences, and measures 120 inferences. It prints a sample
-ROS result, the inference p99, and the p99 from the synthetic image stamp to
-diagnostic subscriber callback entry. Check `deadline_missed_frames` in the
-trace summary for the 33 ms deadline result. The source window spans the
-first and last measured inference timestamps. Each run saves its logs and
-JSON reports in a fresh `nn-bot-results/run-*` directory.
+The demo publishes 160×120 `rgb8` images at 30 Hz. It skips five startup
+frames, runs ten warm-up inferences, and measures 120 inferences. The
+console shows a sample ROS result, inference p99, and p99 from the synthetic
+image stamp to the diagnostic subscriber callback. Each run saves logs and
+JSON reports in a new `nn-bot-results/run-*` directory. The trace summary
+counts 33 ms deadline misses between the first and last measured inference
+timestamps in `deadline_missed_frames`.
 
 #### Run the demo on an NVIDIA GPU
 
@@ -83,12 +79,12 @@ docker run --rm --init --runtime=nvidia --gpus all --network none \
     nn-bot:humble-demo-cuda
 ```
 
-The CUDA target packages ONNX Runtime GPU and its CUDA dependencies. It
-starts the same demo with `--onnx-provider cuda`, which requires the CUDA
-provider and disables CPU execution-provider fallback for graph placement.
-Check `onnxruntime_provider` for `CUDAExecutionProvider` in the saved AirNet
-report. ROS message handling and preprocessing run on the CPU. The inference
-timing measures the host-side ONNX Runtime call.
+The CUDA target includes ONNX Runtime GPU and its CUDA dependencies. The
+demo runs with `--onnx-provider cuda`, which requires the CUDA provider and
+disables CPU fallback for graph placement. Check `onnxruntime_provider` for
+`CUDAExecutionProvider` in the AirNet report. ROS message handling and
+preprocessing run on the CPU. Inference timing measures the host-side ONNX
+Runtime call.
 
 #### Where Docker sits
 
@@ -120,29 +116,29 @@ container reads the ONNX model and preprocessing manifest from the mounted
 
 #### Reporting the container demo
 
-Use the container to reproduce the **local ROS 2 baseline**. Keep the
-`run-*` directory, including `camera-to-subscriber.json`, `source.jsonl`,
-`inference.jsonl`, and `subscriber.jsonl`. Save the built image with
-`docker image save` or record its registry digest. Record the Git revision,
-the SHA-256 hashes of `AirNet.onnx` and `AirNet.preprocess.json`, and the exact
-run command. Include the host CPU, GPU and driver where applicable, kernel,
+To reproduce the local ROS 2 baseline, keep the `run-*` directory, including
+`camera-to-subscriber.json`, `source.jsonl`, `inference.jsonl`, and
+`subscriber.jsonl`. Save the image with `docker image save` or record its
+registry digest. Record the Git revision, the SHA-256 hashes of
+`AirNet.onnx` and `AirNet.preprocess.json`, and the exact run command.
+Include the host CPU, GPU and driver where applicable, kernel,
 container resource limits, network mode, input rate, and ONNX Runtime
 settings. Rebuilding the same tag can pull in newer dependencies.
 [Docker image digests](https://docs.docker.com/dhi/explore/security-concepts/digests/)
 
-Report p99 and maximum latency for both the ONNX Runtime call and the
-image-stamp-to-subscriber path. Report how many source frames were late or
-missing. Check the raw receipt log for duplicate frame keys when evaluating
-one result per input. To measure Docker's effect,
-compare native and container runs on the same host with the same software
-versions, input, and CPU allocation. For robot-level timing, measure again on
-the target hardware with its camera, network, and normal workload.
+Report p99 and maximum latency for the ONNX Runtime call and the
+image-stamp-to-subscriber path, along with counts of late and missing
+results. Check the raw receipt log for duplicate frame keys to verify one
+result per input. To measure Docker's effect, compare native and container
+runs with the same host, software versions, input, and CPU allocation. For
+robot-level timing, use the target hardware, camera, network, and normal
+workload.
 [Benchmark report fields](#read-a-benchmark-report)
 
 ### Install the VM tools on the workstation
 
-For an Ubuntu 22.04 VM demo, install the QEMU and libvirt packages on the
-x86-64 Ubuntu workstation. Run this from the repository root.
+For an Ubuntu 22.04 VM demo, install QEMU and libvirt on the x86-64 Ubuntu
+workstation. Run from the repository root.
 
 ```bash
 sudo apt update
@@ -157,9 +153,8 @@ These commands assume Ubuntu 22.04, ROS 2 Humble, and the system Python 3.10.
 The node uses `rclpy`, `sensor_msgs`, `std_msgs`, and `cv_bridge`. The dataset
 pipeline needs `image_tools` when it starts its own camera.
 
-If you still need ROS, the install script sets up Humble Desktop and the
-development tools. It uses `sudo` to configure apt and upgrade system
-packages. [install-ros.sh](install-ros.sh)
+The install script sets up Humble Desktop and the development tools. It
+uses `sudo` to configure apt and upgrade system packages. [install-ros.sh](install-ros.sh)
 
 Run the following from the repo root. Keep `--system-site-packages` so the
 virtual environment can import ROS. This example installs the CPU runtime.
@@ -173,12 +168,13 @@ python -m pip install -r requirements.txt
 ```
 
 In each new terminal, source `/opt/ros/humble/setup.bash` and then
-`.venv/bin/activate`. The `python -m` examples run straight from the repo. If
-you want a ROS package build, install `python3-colcon-common-extensions` and
-run these two commands as well.
+`.venv/bin/activate`. Run the `python -m` examples from the repo root. For a
+ROS package build, install `python3-colcon-common-extensions`. Run colcon
+with the virtual environment's Python so the installed commands use the
+same Python dependencies.
 
 ```bash
-colcon build --symlink-install
+python "$(command -v colcon)" build --paths .
 source install/setup.bash
 ```
 
@@ -200,10 +196,10 @@ python -m pip install -r <(sed '/^onnxruntime>=/d' requirements.txt) \
     -r requirements-gpu.txt
 ```
 
-Provider enumeration with `onnxruntime.get_available_providers()` checks wheel
-capabilities. Run in explicit `cuda` mode to check initialization with your
-model, then confirm `onnxruntime_provider` in the report. On Jetson, use a
-wheel that matches your JetPack and CUDA versions. Package installs can use
+Use `onnxruntime.get_available_providers()` to see what the wheel supports.
+To verify CUDA initializes with your model, run in `cuda` mode and check
+`onnxruntime_provider` in the report. On Jetson, use a wheel that matches
+your JetPack and CUDA versions. Package installs can use
 `pip install '.[cpu]'` or `pip install '.[gpu]'` in separate environments.
 
 ### Run the demo directly on Linux
@@ -225,8 +221,8 @@ diagnostic subscriber and save the same report files as the Docker demo.
 ### NN-Dataset setup
 
 Install the dataset dependencies together so pip resolves PyTorch,
-torchvision, and NumPy against NN-Dataset's requirements. On a CPU-only machine,
-include the PyTorch CPU wheel index.
+torchvision, and NumPy against NN-Dataset's requirements. On a CPU-only
+machine, include the PyTorch CPU wheel index.
 
 ```bash
 python -m pip install -r requirements-dataset.txt \
@@ -235,11 +231,10 @@ python -m pip install -r requirements-dataset.txt \
 
 On a CUDA machine, run `python -m pip install -r requirements-dataset.txt` and
 use a CUDA-enabled PyTorch build compatible with your NN-Dataset version.
-Use this environment for model export and a separate inference environment to
-run the exported ONNX model. NN-Dataset can install the CPU `onnxruntime`
-distribution. For a CUDA benchmark through the dataset pipeline, install the
-dataset dependencies first, then replace the ONNX Runtime distributions with
-the GPU wheel.
+Export models in the dataset environment and run the exported ONNX models
+in the inference environment. NN-Dataset can install the CPU `onnxruntime`
+wheel. To benchmark with CUDA through the dataset pipeline, install the
+dataset dependencies first, then switch to the GPU wheel.
 
 ```bash
 python -m pip uninstall -y onnxruntime onnxruntime-gpu
@@ -268,8 +263,8 @@ export PYTHONPATH="$PWD:$PWD/../nn-dataset${PYTHONPATH:+:$PYTHONPATH}"
 
 Start your camera driver and point the node at its `sensor_msgs/msg/Image`
 topic. Use an encoding that `cv_bridge` can convert to `rgb8`, such as `rgb8`
-or `bgr8`. The node subscribes with best-effort, volatile, keep-last QoS at
-depth one. The ONNX model needs one rank-4 image input that supports batch
+or `bgr8`. The node uses best-effort, volatile, keep-last QoS with depth one
+by default. The ONNX model needs one rank-4 image input that supports batch
 size one.
 
 ```bash
@@ -280,14 +275,20 @@ python -m ab.bot.port --ros-args \
     -p onnx_execution_mode:=cpu
 ```
 
-Use `onnx_execution_mode:=cuda` with the GPU environment. If the driver is
-configured for 30 Hz, set `-p camera_rate_hz:=30.0` to enable input-rate and
-timestamp-gap checks. Set the camera's actual publish rate through the driver.
-Look for a `std_msgs/Float32MultiArray` on `/nn_bot/output`. With the defaults,
-the node skips 10 frames, runs 10 warm-up inferences, then measures 500.
-It writes `stats/<model>/robot_<dataset>_<hostname>.json` and keeps publishing
-until you press Ctrl+C. The dataset label defaults to `custom`. Set
-`exit_after_benchmark:=true` if you want it to stop after writing the report.
+Use `onnx_execution_mode:=cuda` in the GPU environment. Set the publish rate
+in the camera driver. If it is 30 Hz, pass `-p camera_rate_hz:=30.0` to enable
+rate and timestamp-gap checks. Look for a `std_msgs/Float32MultiArray` on
+`/nn_bot/output`.
+
+To test more buffering, set `-p image_subscription_queue_depth:=2` at
+startup and compare missing and late results. Use `0` for the default depth
+of one on a camera topic or five with the dataset runner's reliable
+synthetic publisher.
+
+By default, the node skips 10 frames, runs 10 warm-up inferences, and measures
+500 inferences. It writes `stats/<model>/robot_<dataset>_<hostname>.json`, with
+`custom` as the default dataset label. The node keeps publishing until you
+press Ctrl+C. Set `exit_after_benchmark:=true` to stop after writing the report.
 
 Put `<model>.preprocess.json` next to the ONNX file, or set
 `preprocessing_manifest` to point elsewhere. Without the file, the node
@@ -298,7 +299,7 @@ takes NCHW or NHWC inputs and publishes raw values. Set
 
 ## Run NN-Dataset models
 
-Once the dataset environment is ready, try AirNet with a synthetic camera.
+Run AirNet with a synthetic camera in the dataset environment.
 [NN-Dataset setup](#nn-dataset-setup)
 
 ```bash
@@ -308,11 +309,11 @@ python -m ab.bot.dataset_pipeline --model AirNet \
     --camera-rate-hz 30
 ```
 
-Look under `_work/onnx/<dataset>/` for the ONNX file and its preprocessing
-manifest. The pipeline checks the export against PyTorch on one transformed
-sample, so the first run may need to download the dataset. By default, each
-available PyTorch backend gets 10 warm-ups and 500 timed runs. ROS skips 10
-startup frames, warms up for 10 inferences, then measures 500.
+The pipeline saves the model and preprocessing manifest in
+`_work/onnx/<dataset>/`. It checks the export against PyTorch on one
+transformed sample and downloads the dataset if needed. By default, each
+available PyTorch backend gets 10 warm-up runs and 500 timed runs. ROS skips
+10 startup frames, runs 10 warm-up inferences, and measures 500 inferences.
 
 `--emulate-camera` runs `image_tools/cam2image` in burger-pattern mode at
 640×480 RGB, with reliable QoS and a keep-last depth of five. For a real
@@ -345,13 +346,12 @@ the full set.
 python -m ab.bot.dataset_pipeline --all-models --dataset cifar-10 --limit 3
 ```
 
-When you rerun a command, the pipeline can reuse a complete, valid report
-that matches its cache checks. Use a fresh `--results-dir` when changing
-benchmark settings such as rate, deadline, iteration count, or thread count.
-The reuse checks cover only part of the benchmark configuration. Use
-`--force` to export and benchmark again in the existing directory.
-`--benchmark-repeats 3` gives each model a fresh inference process per round.
-The model order rotates, and the reports go under `benchmark-*/repeat-*/`.
+The pipeline can reuse a complete, valid report. Its cache checks cover only
+part of the benchmark configuration, so use a fresh `--results-dir` when
+changing the rate, deadline, iteration count, or thread count. Use `--force`
+to export and benchmark again in the existing directory. With
+`--benchmark-repeats 3`, each round starts a fresh inference process per
+model, rotates the model order, and saves reports in `benchmark-*/repeat-*/`.
 
 ### Preprocessing and correctness
 
@@ -375,13 +375,12 @@ also include a `grayscale` step.
 }
 ```
 
-On one transformed dataset sample, the pipeline compares PyTorch CPU and
-CUDA outputs when CUDA is available (`rtol=0.01, atol=0.002`). It also
-compares the PyTorch CPU output with ONNX Runtime's CPU output
-(`rtol=0.001, atol=0.0001`). The report includes finiteness checks and, for
-classification-shaped outputs, PyTorch CPU/CUDA top-class agreement. These
-checks describe numerical agreement on that sample. Evaluate classifier
-accuracy separately on labeled images from the target camera.
+The pipeline checks numerical agreement on one transformed dataset sample.
+It compares PyTorch CPU with ONNX Runtime CPU (`rtol=0.001, atol=0.0001`),
+and PyTorch CPU with PyTorch CUDA when available (`rtol=0.01, atol=0.002`).
+The report checks that outputs are finite and records PyTorch CPU/CUDA
+top-class agreement for classification-shaped outputs. Evaluate classifier
+accuracy on labeled images from the target camera.
 
 ## Read a benchmark report
 
@@ -394,11 +393,10 @@ accuracy separately on labeled images from the target camera.
 | `source_to_callback_latency_ns` | From the image header timestamp until the inference callback starts. |
 | `camera_to_consumer_latency_ns` | From the image header timestamp until the listener gets the result. Find this in the trace summary. |
 
-Header-based timings require timestamps in a common clock domain. A physical
-capture-to-consumer measurement also requires a driver header stamp that
-represents image acquisition. The report skips frames with missing timestamps
-and counts timestamps ahead of callback or publish time in
-`clock_inconsistency_frames`.
+Header-based timings require timestamps in a common clock domain. To measure
+from physical capture to the subscriber, verify that the camera driver stamps
+each image at acquisition. The report skips missing timestamps and counts
+stamps ahead of callback or publish time in `clock_inconsistency_frames`.
 
 The default deadline is 33 ms. In the ROS report, `deadline_missed_frames`
 counts measured pipeline times over the deadline.
@@ -408,13 +406,12 @@ the start and result publication as the end. In the trace summary,
 source window. Subscriber latency is calculated from the earliest receipt for
 each matched frame key.
 
-Before comparing two runs, check `measurement_conditions_valid`. If it failed,
-look at `error_message` and `measurement_quality_errors` for the reason. The
-node uses gaps between image timestamps to estimate drops when it knows the
-expected rate. It allows up to 0.5% estimated loss and checks that the input
-reaches 95% of the expected wall-clock rate. It also checks clocks, CPU and GPU
-conditions, warm-up, and node-side p99 against the deadline. Check the trace
-for subscriber delivery and the individual deadline miss counts.
+Check `measurement_conditions_valid` before comparing runs. If false, see
+`error_message` and `measurement_quality_errors`. With an expected rate, the
+node estimates drops from gaps in image timestamps. It allows up to 0.5%
+estimated loss and requires at least 95% of the expected wall-clock rate.
+It also checks clocks, CPU and GPU conditions, warm-up, and node-side p99
+against the deadline. Use the trace for subscriber delivery and miss counts.
 
 `performance_measurement_valid` requires passing those checks, loading a
 preprocessing manifest, and running with ONNX profiling off. The ROS
@@ -439,10 +436,10 @@ python -m ab.bot.dataset_pipeline --model AirNet --dataset cifar-10 \
     --emulate-camera --nn-stat-export yes
 ```
 
-Use the same model, provider, and results directory to export a CSV from a
-compatible saved report. The pipeline can reuse that report without
-rerunning inference. A cached run with export disabled keeps any CSV already
-written for that report. A fresh benchmark replaces its previous output.
+To export a CSV from a compatible report, use the same model, provider,
+and results directory. The pipeline can reuse that report without rerunning
+inference. A cached run with export disabled keeps any existing CSV for
+the report. A fresh benchmark replaces its previous output.
 
 The CSV includes `task`, `dataset`, `epoch`,
 `metric`, `accuracy`, `duration`, and `nn`, plus source and unit columns.
@@ -466,9 +463,9 @@ aggregated = process_data(pd.read_csv(
 
 ### Compare CPU and CUDA
 
-Run each command in its corresponding CPU or CUDA environment with the
-[NN-Dataset dependencies](#nn-dataset-setup). Give the runs different
-directories so you can compare the reports side by side.
+Use the corresponding CPU or CUDA environment and a separate results
+directory for each run. Both environments need the dataset dependencies.
+[NN-Dataset setup](#nn-dataset-setup)
 
 ```bash
 python -m ab.bot.dataset_pipeline --model AirNet --dataset cifar-10 \
@@ -489,9 +486,9 @@ Runtime p99 was 13.09 ms on CPU and 1.33 ms on CUDA. The first CUDA
 run had four estimated frame drops, enough to exceed the 0.5% limit. The
 comparison uses the repeat that passed the frame-loss check. [CPU/CUDA comparison report](stats/MobileNetV3/provider-comparison/comparison-report.json)
 
-To see where individual graph nodes ran, turn on `--enable-onnx-profiling`
-and open `onnxruntime_profile`. Do that in a separate run because profiling
-adds overhead and the report marks those timings as diagnostic.
+To see where graph nodes ran, use `--enable-onnx-profiling` in a separate run
+and check `onnxruntime_profile`. Profiling adds overhead. The report marks
+those timings as diagnostic.
 
 ```bash
 python -m ab.bot.dataset_pipeline --model MobileNetV3 \
@@ -596,19 +593,18 @@ python -m ab.bot.onnx_fusion "$EXPERIMENT/unfused/cifar-10/MobileNetV3.onnx" \
 printf '%s\n' "$EXPERIMENT"
 ```
 
-Open `fusion-comparison.json` to see how many pairs folded and the median of
-the p99 timings across repeats. Compare folded and unfused rows at the same
-thread count and optimization setting. When you move on to ROS, use the
-same preprocessing manifest for both models.
+`fusion-comparison.json` records how many pairs were folded and the median
+p99 across repeats. Compare folded and unfused rows at the same thread count
+and optimization setting. Use the same preprocessing manifest for both
+models in ROS.
 
 ## Frame tracing and replay
 
 ### Run a camera-to-consumer benchmark without a robot
 
-Open three terminals at the repo root for inference, the results listener,
-and the camera. Run this setup in each terminal. Set `MODEL_DIR` to the path
-printed by the [MobileNetV3 export](#mobilenetv3-convolution-and-batch-normalization-experiment)
-and use the same unused ROS domain and `RUN_DIR` in all three terminals.
+Open three terminals at the repo root and run this setup in each one. Set
+`MODEL_DIR` to the printed export path. Use the same unused ROS domain and
+`RUN_DIR` in all three terminals. [MobileNetV3 export](#mobilenetv3-convolution-and-batch-normalization-experiment)
 
 ```bash
 source /opt/ros/humble/setup.bash
@@ -619,8 +615,7 @@ RUN_DIR="$MODEL_DIR/runs/round-1-baseline-folded-t1"
 mkdir -p "$RUN_DIR"
 ```
 
-Use a fresh `RUN_DIR` for each trial so the trace commands can create their
-log files.
+Use a fresh `RUN_DIR` for each trial.
 
 #### Terminal 1 — Inference node
 
@@ -648,8 +643,7 @@ python -m ab.bot.frame_trace listen /benchmark/results "$RUN_DIR/consumer.jsonl"
 
 #### Terminal 3 — Synthetic camera
 
-Now start the camera. It sends 160×120 frames at 30 Hz and logs each frame
-it publishes.
+Start the camera. It publishes and logs 160×120 frames at 30 Hz.
 
 ```bash
 python -m ab.bot.synthetic_camera --ros-args \
@@ -660,14 +654,13 @@ python -m ab.bot.synthetic_camera --ros-args \
 
 #### Score the run
 
-Give the camera at least 10 seconds and wait for the inference node to say it
-saved the report. Press Ctrl+C in the camera tab first. Give any pending results
-time to arrive, then stop the listener and inference node to close their logs.
+Run the camera for at least 10 seconds and wait for the inference node to
+save its report. Stop the camera with Ctrl+C, let pending results arrive,
+then stop the listener and inference node to close their logs.
 
-Count frames from the source log so missing results are included in the score.
-The command below scores rows 31 through 230, including both endpoints. Use
-this window when the first 30 source frames covered all warm-ups and the log
-has at least 230 rows. Run it after the processes have stopped.
+Score the source log so missing results count. The command scores rows 31
+through 230 inclusive. Use this window if the first 30 source frames covered
+all warm-ups and the log has at least 230 rows.
 
 ```bash
 python -m ab.bot.frame_trace summarize "$RUN_DIR/source.jsonl" "$RUN_DIR/consumer.jsonl" \
@@ -676,26 +669,26 @@ python -m ab.bot.frame_trace summarize "$RUN_DIR/source.jsonl" "$RUN_DIR/consume
 ```
 
 For the unfused run, point terminal 1 at
-`"$MODEL_DIR/unfused/cifar-10/MobileNetV3.onnx"` and give all three tabs a fresh
-`RUN_DIR`. Leave the camera, rate, deadline, and thread count as they were.
-Use `onnxruntime_latency_ns.p99` from the ROS report to compare inference
-times. Use `camera_to_consumer_latency_ns.p99` and `deadline_missed_frames`
-from the trace summary to see what happened at the listener. The node saves
-its timing report after the configured number of inferences and keeps
-tracing. The trace summary covers the source rows you ask it to score.
+`"$MODEL_DIR/unfused/cifar-10/MobileNetV3.onnx"` and use a fresh `RUN_DIR` in all
+three terminals. Keep the camera, rate, deadline, and thread count the same.
+Compare `onnxruntime_latency_ns.p99` in the ROS report for inference timing,
+and `camera_to_consumer_latency_ns.p99` and `deadline_missed_frames` in the
+trace summary for delivery. The node saves its timing report after the
+configured number of inferences and keeps tracing. The trace summary uses
+the source window you selected.
 
 ### Compare with standalone inference
 
-Run the same model and synthetic RGB sequence without ROS to get a workstation
-baseline. The standalone command uses the same preprocessing, ONNX Runtime
-settings, and output processing as the ROS node. It needs the Python runtime
-dependencies from [Setup](#setup).
+For a workstation baseline without ROS, run the same model and synthetic RGB
+sequence with the standalone command. It uses the same preprocessing, ONNX
+Runtime settings, and output processing as the ROS node and needs the Python
+runtime dependencies. [Setup](#setup)
 
-For the folded model above, use the same `MODEL_DIR` and `RUN_DIR`. Save
-the standalone report after stopping the ROS processes. For a matched
-inference comparison, check that the ROS node's `frame_observations` source
-timestamps match source rows 31 through 230. An input lost before inference
-can move the node's 200th measured frame past the trace window.
+For the folded model above, use the same `MODEL_DIR` and `RUN_DIR` and stop
+the ROS processes before starting the standalone run. Check that the source
+timestamps in the ROS node's `frame_observations` match source rows 31
+through 230. A lost input can move the 200th measured inference past the
+trace window.
 
 ```bash
 python -m ab.bot.standalone \
@@ -717,32 +710,31 @@ requested cadence. The ROS trace counts missing results as deadline misses.
 
 ### Trace a replay or a physical camera
 
-To match a result to its source frame, use `--trace-output-frames` in the
-pipeline or `trace_output_frames:=true` in the ROS inference node. This adds
-the source frame ID and timestamp to the first tensor dimension label.
-Use a separate output topic for the benchmark if a subscriber needs the
-original label. Set `inference_trace_path` to log arrivals and publishes
-from the inference node. In frame mode, the pipeline picks a fresh trace
-directory for you.
+Set `--trace-output-frames` in the pipeline or `trace_output_frames:=true`
+in the ROS inference node to add the source frame ID and timestamp to the
+first tensor dimension label. Use a separate output topic if a subscriber
+needs the original label. Set `inference_trace_path` to log arrivals and
+result publications. In frame mode, the pipeline creates a trace directory.
 
 In the camera or replay publisher, call
-`write_observation(stream, frame_key(image))` after a successful publish. At
-the other end, use the listener above or record the time at callback entry
-with `record_receipt(stream, message, received_ns)`. The source rows need
+`write_observation(stream, frame_key(image))` after each successful publish.
+Use the results listener above or record the time at subscriber callback
+entry with `record_receipt(stream, message, received_ns)`. Source rows need
 unique frame keys and positive timestamps. For a physical camera, verify the
 driver's timestamp origin and clock alignment before scoring. If you log at
-a relay, name the relay as the source for frame counts. For bag replay,
-match the original stamps to a playback `/clock` or rebase them at replay
-publication and report that endpoint. Pass `--use-sim-time` to the listener
-when using the ROS simulation clock. For a multi-host run, use a shared ROS
-domain, leave `ROS_LOCALHOST_ONLY` unset, and configure DDS discovery across
-hosts.
+a relay, name it as the source for frame counts.
 
-Pass `--inference-log` to the summarizer to count frames lost before
-inference, before publication, and after publication. Use the same logging
-settings for runs you compare. Select the scored source rows independently of
-inference arrivals for robot acceptance tests so missing frames at either
-edge count toward the deadline.
+For bag replay, match the original stamps to a playback `/clock` or rebase
+them at replay publication and report that endpoint. Pass `--use-sim-time`
+to the listener when using the ROS simulation clock. For a multi-host run,
+use a shared ROS domain, leave `ROS_LOCALHOST_ONLY` unset, and configure DDS
+discovery across hosts.
+
+Pass `--inference-log` to the summarizer to count losses before inference,
+before publication, and after publication. Keep the logging settings the
+same across runs. For robot acceptance tests, choose the source window
+independently of inference arrivals so losses at either edge count toward
+the deadline.
 
 ### Compare configuration choices on held-out rounds
 
@@ -757,10 +749,9 @@ round and condition. Each run needs at least one received result for the
 selector's consumer p99. The trace summary can still count misses when every
 result is missing.
 
-Keep each run in its own directory, such as `round-1-baseline-folded-t1`.
-Use the snippet below to combine its ROS report and trace summary into
-`result.json`. Change the round, condition, model variant, and thread count
-to match the run.
+Keep each run in a separate directory, such as `round-1-baseline-folded-t1`.
+Combine its ROS report and trace summary into `result.json` with the run's
+round, condition, model variant, and thread count.
 
 ```bash
 python - "$RUN_DIR" 1 baseline folded 1 <<'PYTHON'
@@ -793,10 +784,10 @@ python -m ab.bot.replay_selection --calibration 1 2 --holdout 3 4 -- \
 
 ### Compare CPU and CUDA delivery under load
 
-Use the [CUDA environment](#cuda-setup) for both providers so the ONNX
-Runtime build stays the same. Supply one video with at least 480 decodable
-frames and the model with its preprocessing manifest. Choose an unused ROS
-domain and adjust the CPU list to four physical cores on the test machine.
+Use the same CUDA environment for both providers so they use the same ONNX
+Runtime build. Supply a video with at least 480 decodable frames and a model
+with its preprocessing manifest. Choose an unused ROS domain and set the
+CPU list to four physical cores on the test machine. [CUDA setup](#cuda-setup)
 
 ```bash
 export ROS_DOMAIN_ID=121 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
@@ -805,40 +796,36 @@ taskset -c 0-3 python -m ab.bot.replay_benchmark \
     --threads 4 --output nn-bot-results/delivery-under-load
 ```
 
-Each of six rounds runs CPU and strict CUDA with and without a concurrent
-ROS subscriber that tracks image features using OpenCV. The run order
-reverses on alternating rounds. Every trial replays the same frames at
-30 Hz and scores source frames 61–300 against a 33 ms deadline. Latency
-starts at the image timestamp assigned immediately before replay
-publication. The tracking node is a workstation proxy for concurrent
-onboard perception. Repeat the experiment with the deployed robot workload
-to measure that system.
+Each of the six rounds tests CPU and strict CUDA with and without an OpenCV
+feature tracker subscribed to the same image topic. Even rounds run the
+trials in reverse order. Each trial replays the same frames at 30 Hz and scores
+source frames 61–300 against a 33 ms deadline. The replay publisher stamps
+each image just before publication. On the workstation, the tracker stands
+in for concurrent onboard perception. To measure the deployed system, run
+the experiment with the robot's actual workload.
 
-`protocol.json` records the inputs and experiment settings. Each trial
-saves its commands, ROS report, raw traces, and `result.json`. The latter
-includes host-side ONNX Runtime p99 for completed inferences in the scored
-source window. Subscriber deadline misses count late and missing results.
-`comparison.json` uses rounds 1–3 to select providers with the two
-rules above, then reports rounds 4–6 for both providers by load condition.
-Compare miss counts across providers even if both calibration rules
-selected the same one.
+`protocol.json` records the inputs and settings. Each trial saves its
+commands, ROS report, raw traces, and `result.json`, which includes host-side
+ONNX Runtime p99 for completed inferences in the scored window. Subscriber
+deadline misses include late and missing results. `comparison.json` applies
+both selection rules to rounds 1–3 and reports rounds 4–6 for each provider
+and load condition. Compare the held-out miss counts for both providers.
 
-In the AirNet workstation study, both calibration rules selected CUDA.
-With tracking active, held-out CPU runs missed 99 of 720 source frames and
-CUDA runs missed 1 of 720. All of these misses occurred before the
-inference callback. The median subscriber p99 for CPU under tracking load
-was 25.95 ms, even though 99 source frames had no result.
+In the AirNet workstation study, both selection rules picked CUDA. In the
+held-out rounds with tracking, CPU missed 99 of 720 source frames and CUDA
+missed 1 of 720. Every missed frame was lost before the inference callback.
+On CPU, the median subscriber p99 among received results was 25.95 ms.
 [Comparison](stats/AirNet/held-out-delivery/comparison.json) ·
 [Per-trial results](stats/AirNet/held-out-delivery/trials.csv) ·
 [Protocol](stats/AirNet/held-out-delivery/protocol.json)
 
-For the stationary robot smoke test, predefine two views with centered
-toy airplane and automobile targets. Record the camera setup and expected
-AirNet top-1 label for each view before the run. After warm-up, score 120
-consecutive source frames per view with the live camera and onboard
-computer. Confirm one on-time result per source frame and check the top-1
-result for a preselected frame in each view. Use a separate labeled camera
-dataset for an accuracy claim.
+For a stationary robot smoke test, set up two views, one with a centered toy
+airplane and one with a centered toy automobile. Record the camera setup and
+expected AirNet top-1 label for each view before the run. After warm-up, use
+the live camera and onboard computer to score 120 consecutive source frames
+per view. Check for one on-time result per frame and verify the top-1 label
+on a preselected frame from each view. Use a separate labeled camera dataset
+to measure accuracy.
 
 ## Run in the background
 
@@ -850,11 +837,11 @@ NN_DATASET_ROOT="$PWD/../nn-dataset" bash scripts/run-background.sh \
     --model AirNet --dataset cifar-10 --input-topic /camera/image_raw
 ```
 
-Follow the printed log path with `tail -f`. To stop the job, pass the PID in
-the printed PID file to `kill`. The launcher tries to keep the machine awake
-with a systemd lid and sleep inhibitor. If it can't get one, suspend can
-pause the run. Put `--require-lid-inhibitor` before the pipeline arguments
-to make the inhibitor a requirement.
+Follow the printed log path with `tail -f`. To stop the job, pass the PID
+from the printed PID file to `kill`. The launcher asks systemd to inhibit
+lid-triggered sleep and suspend. If the inhibitor is unavailable, the run
+can pause during suspend. Use `--require-lid-inhibitor` before the pipeline
+arguments to require the inhibitor.
 
 ## Tests
 
@@ -880,9 +867,8 @@ ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=108 NN_BOT_RUN_ROS_TESTS=1 \
 ```
 
 Add `tests/test_frame_trace_ros.py` to run only the ROS integration test. It
-generates its own ONNX model and runs on CPU. When running as a mapped user in
-a container, set `ROS_LOG_DIR` to a writable directory such as
-`/tmp/nn-bot-ros-log`.
+generates its own ONNX model and runs on CPU. As a mapped user in a container,
+set `ROS_LOG_DIR` to a writable directory such as `/tmp/nn-bot-ros-log`.
 
 ## Repository layout
 

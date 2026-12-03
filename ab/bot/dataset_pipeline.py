@@ -1,4 +1,4 @@
-"""Export and benchmark NN-Dataset image classifiers on a ROS 2 robot."""
+"""Export NN-Dataset classifiers to ONNX and benchmark them with ROS 2."""
 
 import argparse
 import ast
@@ -76,7 +76,7 @@ def _dataset_normalization(dataset):
 def _build_preprocessing_manifest(
     model_row, input_scale=1.0 / 255.0, input_mean=None, input_std=None
 ):
-    """Translate a supported NN-Dataset inference transform into a portable manifest."""
+    """Convert an NN-Dataset inference transform to a preprocessing manifest."""
     dataset = model_row["dataset"]
     transform_name = model_row.get("prm", {}).get("transform")
     if not transform_name:
@@ -1137,8 +1137,8 @@ def _run_model(model_path, model_name, args):
     camera_publisher = None
     result_returncode = None
     try:
-        # Start inference first. port.py loads the ONNX session, creates its
-        # subscription, then publishes a transient-local ready signal.
+        # Wait until the inference node has a session and a subscription
+        # before starting the synthetic camera.
         inference_process = subprocess.Popen(command)
         if args.emulate_camera and args.measurement_mode == "frame":
             readiness_error = _wait_for_inference_readiness(
@@ -1187,28 +1187,32 @@ def _run_model(model_path, model_name, args):
 
 
 def parser():
-    ap = argparse.ArgumentParser(
-        description="Export and benchmark NN-Dataset image classifiers on a ROS 2 robot."
-    )
+    ap = argparse.ArgumentParser(description=__doc__)
     selection = ap.add_mutually_exclusive_group(required=True)
-    selection.add_argument("--model", help="One NN-Dataset architecture name, e.g. AirNet")
-    selection.add_argument("--all-models", action="store_true", help="Run every matching architecture/checkpoint")
+    selection.add_argument("--model", help="NN-Dataset architecture name such as AirNet")
+    selection.add_argument(
+        "--all-models", action="store_true",
+        help="Run all architectures with a matching checkpoint",
+    )
     ap.add_argument("--dataset", default="cifar-10", choices=("cifar-10", "cifar-100", "mnist", "imagenette"))
     ap.add_argument(
         "--nn-stat-export", "--nn_stat_export", choices=("yes", "no"), default="no",
         help="Write an NN-Stat CSV for valid benchmarks (default: no)",
     )
-    ap.add_argument("--limit", type=int, help="Limit an --all-models run (useful for a short trial)")
+    ap.add_argument("--limit", type=int, help="Maximum number of models to run with --all-models")
     ap.add_argument("--input-topic", default="/camera/image_raw")
     ap.add_argument("--output-topic", default="/nn_bot/output")
     ap.add_argument(
         "--trace-output-frames", action="store_true",
-        help="Tag output frames and save inference arrival and publish observations in frame mode",
+        help=(
+            "In frame mode, tag results with their source frame and "
+            "log when images arrive and results are published"
+        ),
     )
     ap.add_argument(
         "--ready-topic",
         default="/nn_bot/ready",
-        help="Transient-local Bool topic used to signal that inference is initialized",
+        help="Transient-local Bool topic that signals when the inference node is ready",
     )
     ap.add_argument(
         "--emulate-camera",
@@ -1220,7 +1224,7 @@ def parser():
         "--live-camera-rate-hz",
         type=float,
         default=0.0,
-        help="Expected live-topic cadence in source-clock Hz (0 disables drop/rate estimates)",
+        help="Expected live camera rate in Hz on the source clock (0 disables rate and drop checks)",
     )
     ap.add_argument(
         "--camera-data-timeout",
@@ -1239,15 +1243,15 @@ def parser():
     ap.add_argument(
         "--enable-onnx-profiling",
         action="store_true",
-        help="Capture an ONNX Runtime per-node provider trace; latency results are diagnostic only",
+        help="Record a provider trace for each ONNX node. Use the resulting timings only for diagnosis.",
     )
     ap.add_argument(
         "--onnx-provider",
         choices=("auto", "cpu", "cuda"),
         default="auto",
         help=(
-            "ONNX Runtime execution mode: auto uses configured providers; cpu selects "
-            "CPU only; cuda disables CPU fallback"
+            "Use the configured providers in auto mode. Use only CPU in cpu mode. "
+            "Require CUDA and disable CPU fallback in cuda mode."
         ),
     )
     ap.add_argument("--onnx-dir", type=Path, default=Path("_work/onnx"))
@@ -1263,7 +1267,7 @@ def parser():
         "--deadline-ms",
         type=float,
         default=33.0,
-        help="Latency deadline in milliseconds (e.g. 33 ms at 30 Hz)",
+        help="Latency deadline in milliseconds (default: 33)",
     )
     ap.add_argument(
         "--cpu-affinity",
@@ -1288,18 +1292,18 @@ def parser():
         "--measurement-mode",
         choices=("frame", "saturated"),
         default="frame",
-        help="Frame arrivals or back-to-back saturated session.run() calls",
+        help="Measure camera-driven inference in frame mode or back-to-back inference in saturated mode",
     )
     ap.add_argument(
         "--allow-spinning",
         action="store_true",
-        help="Allow ONNX Runtime worker-thread spin waiting",
+        help="Let ONNX Runtime worker threads spin while waiting for work",
     )
     ap.add_argument(
         "--warmup-convergence-window",
         type=int,
         default=0,
-        help="Compare medians of three consecutive windows of this size (0 disables)",
+        help="Warm-up samples per window for comparing three consecutive medians (0 disables the check)",
     )
     ap.add_argument(
         "--warmup-convergence-tolerance-percent",
@@ -1308,26 +1312,26 @@ def parser():
     )
     ap.add_argument(
         "--warmup-max-runs", type=int, default=0,
-        help="Maximum ORT warm-ups (0 uses the larger of the minimum and three windows)",
+        help="Maximum warm-up runs (0 uses the larger of --warmup-runs and three convergence windows)",
     )
     ap.add_argument(
         "--benchmark-repeats", type=int, default=1,
-        help="Repeat full benchmark rounds with fresh ORT processes and separate reports",
+        help="Number of benchmark rounds, each with a fresh process and its own report",
     )
     ap.add_argument(
         "--camera-cpu-affinity-cpus", type=int, nargs="+", default=[],
-        help="Pin the launched synthetic camera to cores disjoint from ORT",
+        help="Pin the synthetic camera to a separate set of CPU cores from inference",
     )
     ap.add_argument(
         "--use-sim-time",
         action="store_true",
-        help="Record that ROS uses /clock simulation time",
+        help="Use the ROS simulation clock published on /clock",
     )
     ap.add_argument(
         "--real-time-factor",
         type=float,
         default=1.0,
-        help="Gazebo/ROS real-time factor used for frame-drop interpretation",
+        help="Simulation speed relative to wall time, used to interpret frame timing",
     )
     ap.add_argument("--realtime-priority", type=int, default=0)
     ap.add_argument("--lock-memory", action="store_true")
@@ -1348,10 +1352,12 @@ def parser():
     )
     ap.add_argument(
         "--min-measurement-seconds", type=float, default=0.0,
-        help="Keep collecting ORT samples for at least this much wall time after warm-up",
+        help="Minimum measurement time in seconds after warm-up",
     )
     ap.add_argument("--model-timeout", type=float, default=120)
-    ap.add_argument("--force", action="store_true", help="Re-export and benchmark existing results")
+    ap.add_argument(
+        "--force", action="store_true", help="Re-export and rerun models that already have results"
+    )
     return ap
 
 

@@ -32,7 +32,7 @@ def write_observation(stream, key, **fields):
 
 
 def record_receipt(stream, message, received_ns):
-    """Call at consumer callback entry, using the camera's clock domain."""
+    """Log the callback entry time in the camera's clock domain."""
     key = output_frame_key(message)
     if key is not None:
         write_observation(stream, key, received_ns=received_ns)
@@ -143,14 +143,20 @@ def listen(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    capture = commands.add_parser("listen", help="Record receipts at a diagnostic subscriber")
+    capture = commands.add_parser(
+        "listen", help="Log when the subscriber receives each tagged result",
+    )
     capture.add_argument("topic")
     capture.add_argument("consumer_log", type=Path)
     capture.add_argument("--use-sim-time", action="store_true")
-    summary = commands.add_parser("summarize", help="Compare a source frame window to receipt logs")
+    summary = commands.add_parser(
+        "summarize", help="Count late and missing results for a range of source frames",
+    )
     summary.add_argument("source_log", type=Path)
     summary.add_argument("consumer_log", type=Path)
-    summary.add_argument("--inference-log", type=Path, help="Inference arrival and publish trace")
+    summary.add_argument(
+        "--inference-log", type=Path, help="Log of arrivals and publications at the inference node",
+    )
     summary.add_argument("--deadline-ms", type=float, required=True)
     summary.add_argument("--first-frame", type=int, required=True, help="First source log row, one-based")
     summary.add_argument("--last-frame", type=int, required=True, help="Last source log row, inclusive")

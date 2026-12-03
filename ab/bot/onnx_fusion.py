@@ -17,7 +17,7 @@ ONNX_DOMAINS = ("", "ai.onnx")
 
 
 def fold_conv_batchnorm(model):
-    """Fold BatchNormalization into the preceding Conv and return the count."""
+    """Fold eligible Conv and BatchNormalization pairs and return how many changed."""
     graph = model.graph
     if any(entry.domain in ONNX_DOMAINS and entry.version < 9 for entry in model.opset_import):
         return 0

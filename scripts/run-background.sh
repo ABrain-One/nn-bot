@@ -38,11 +38,11 @@ if [[ $# -eq 0 ]]; then
 fi
 
 if [[ ! -f "$ROS_SETUP" ]]; then
-	printf 'ROS setup not found: %s\n' "$ROS_SETUP" >&2
+	printf 'ROS 2 setup file not found: %s\n' "$ROS_SETUP" >&2
 	exit 1
 fi
 if [[ ! -x "$ROOT_DIR/.venv/bin/python" ]]; then
-	printf 'Python venv not found. Create .venv and install project requirements first.\n' >&2
+	printf 'Python virtual environment not found. Create .venv and install the project requirements.\n' >&2
 	exit 1
 fi
 if [[ ! -d "$NN_DATASET_ROOT/ab/nn/nn" ]]; then
@@ -57,10 +57,10 @@ if command -v systemd-inhibit >/dev/null 2>&1 && \
 		--why="NN-Bot model benchmark" true >/dev/null 2>&1; then
 	INHIBITOR=1
 elif [[ $REQUIRE_INHIBITOR -eq 1 ]]; then
-	printf 'Cannot acquire the systemd lid/sleep inhibitor; not starting.\n' >&2
+	printf 'Cannot start the benchmark because systemd could not block suspend.\n' >&2
 	exit 1
 else
-	printf 'WARNING: lid/sleep inhibition is unavailable. The job survives terminal disconnect, but laptop suspend will pause it.\n' >&2
+	printf 'WARNING: This run cannot block laptop suspend. It keeps running after the terminal closes.\n' >&2
 fi
 
 mkdir -p "$STATE_DIR"

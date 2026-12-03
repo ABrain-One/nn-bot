@@ -15,7 +15,7 @@ from ab.bot.runtime import (
 
 
 def model_preprocessing(model_path, manifest_path=None):
-    """Load an explicit manifest or look for one next to the model."""
+    """Load the manifest from the supplied path or next to the model."""
     if manifest_path is None:
         manifest_path = model_path.with_suffix(".preprocess.json")
         if not manifest_path.is_file():
@@ -136,7 +136,7 @@ class InferenceEngine:
                 self.cuda_binding.bind_output(name, "cuda", self.cuda_device_id)
 
         if self.operations is not None:
-            # Check that the manifest produces the model's input shape before the first frame.
+            # Check the model input shape with a dummy image before processing frames.
             self.prepare_image(np.zeros((1, 1, 3), dtype=np.uint8))
 
     def prepare_image(self, image):
@@ -173,7 +173,7 @@ class InferenceEngine:
             self.cuda_device_input = device_input
             self.cuda_input_signature = signature
         if self.cuda_dynamic_outputs:
-            # ORT retains the previous output allocation in a reused binding.
+            # Rebind outputs so ONNX Runtime can allocate for the new shape.
             self.cuda_binding.clear_binding_outputs()
             for name in self.cuda_output_names:
                 self.cuda_binding.bind_output(name, "cuda", self.cuda_device_id)

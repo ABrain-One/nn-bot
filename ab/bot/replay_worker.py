@@ -1,4 +1,4 @@
-"""Publish prerecorded ROS images or run a concurrent feature-tracking workload."""
+"""Replay video as ROS images or track features in the replayed frames."""
 
 import argparse
 import math
@@ -19,7 +19,7 @@ from ab.bot.frame_trace import frame_key, write_observation
 def play(node, args):
     cv2.setNumThreads(1)
     if not args.video.is_file():
-        raise FileNotFoundError(f"Video file does not exist: {args.video}")
+        raise FileNotFoundError(f"Expected a video file at {args.video}")
     capture = cv2.VideoCapture(str(args.video))
     try:
         if not capture.isOpened():
@@ -37,7 +37,9 @@ def play(node, args):
             for index in range(args.frames):
                 ok, frame = capture.read()
                 if not ok:
-                    raise RuntimeError(f"Video ended at frame {index + 1} of {args.frames}")
+                    raise RuntimeError(
+                        f"Could not read frame {index + 1} of {args.frames} from {args.video}"
+                    )
                 height, width = frame.shape[:2]
                 message = Image(
                     height=height, width=width, encoding="bgr8",
@@ -103,7 +105,9 @@ def main():
     player.add_argument("--frames", type=int, required=True)
     player.add_argument("--rate", type=float, required=True)
     player.add_argument("--subscribers", type=int, required=True)
-    worker = commands.add_parser("load", help="Track image features as a concurrent workload")
+    worker = commands.add_parser(
+        "load", help="Track features on the replay topic while inference runs",
+    )
     worker.add_argument("--topic", required=True)
     worker.add_argument("--log", type=Path, required=True)
     args = parser.parse_args()

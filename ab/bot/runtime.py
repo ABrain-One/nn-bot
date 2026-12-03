@@ -352,7 +352,7 @@ def message_stamp_ns(message):
 
 
 def header_to_publish_latency_ns(source_stamp_ns, callback_ros_ns, published_ros_ns):
-    """Return header-stamp-to-publish latency, rejecting timestamps from inconsistent clocks."""
+    """Measure from the image header timestamp to publication on the same ROS clock."""
     if source_stamp_ns <= 0:
         return None
     if source_stamp_ns > callback_ros_ns or source_stamp_ns > published_ros_ns:
@@ -375,7 +375,7 @@ def dropped_frames_between(previous_stamp_ns, current_stamp_ns, frame_rate_hz):
 
 
 def dropped_frame_fraction(dropped_frames, received_frames):
-    """Estimate the missing-frame fraction over received plus inferred frames."""
+    """Divide estimated missing frames by the sum of received and missing frames."""
     if dropped_frames < 0 or received_frames < 0:
         raise ValueError("Frame counts cannot be negative")
     total_frames = dropped_frames + received_frames
@@ -383,7 +383,7 @@ def dropped_frame_fraction(dropped_frames, received_frames):
 
 
 def dropped_frames_within_tolerance(dropped_frames, received_frames):
-    """Allow only small timestamp-derived loss while separately checking input rate."""
+    """Check whether the estimated frame loss is within tolerance."""
     return (
         dropped_frame_fraction(dropped_frames, received_frames)
         <= DROPPED_FRAME_TOLERANCE_FRACTION
@@ -693,7 +693,7 @@ def summarize_onnxruntime_profile(path):
 
 
 def set_cpu_affinity(cpus):
-    """Pin the current process to the given CPU core(s)."""
+    """Pin the current process to one or more CPU cores."""
     if hasattr(os, "sched_setaffinity"):
         try:
             if isinstance(cpus, int):

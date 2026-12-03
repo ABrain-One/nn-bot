@@ -1,4 +1,4 @@
-"""Compare CPU and strict CUDA delivery on paired ROS 2 video replays."""
+"""Compare ROS 2 subscriber delivery for CPU and CUDA inference on the same video."""
 
 import argparse
 from collections import Counter
@@ -51,7 +51,7 @@ def fingerprint(path):
 def score_run(run, round_number, condition, provider, threads, replay_frames=REPLAY_FRAMES):
     source = list(read_observations(run / "source.jsonl"))
     if [row["frame_number"] for row in source] != list(range(1, replay_frames + 1)):
-        raise ValueError(f"{run}: incomplete or unordered source replay")
+        raise ValueError(f"{run}: source log must contain all {replay_frames} frames in order")
     window = source[FIRST_SCORED_FRAME - 1:LAST_SCORED_FRAME]
     inference = list(read_observations(run / "inference.jsonl"))
     subscriber = list(read_observations(run / "subscriber.jsonl"))
@@ -60,7 +60,7 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
     )
     write_json(run / "replay-to-subscriber.json", summary)
     if not 0.99 * CAMERA_RATE <= summary["observed_source_rate_hz"] <= 1.01 * CAMERA_RATE:
-        raise ValueError(f"{run}: replay rate fell outside 1% of {CAMERA_RATE} Hz")
+        raise ValueError(f"{run}: expected a replay rate within 1% of {CAMERA_RATE} Hz")
     ros_reports = list(run.glob("*/robot_*.json"))
     if len(ros_reports) != 1:
         raise ValueError(f"{run}: expected one timing report after replay")
@@ -84,7 +84,7 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
     observed = report["frame_observations"]
     host_samples = report["onnxruntime_latency_ns"]["samples"]
     if len(host_samples) != len(observed) or not observed:
-        raise ValueError(f"{run}: invalid pairing between host timings and image observations")
+        raise ValueError(f"{run}: could not match host timings to measured frames")
     if observed[0]["source_ros_ns"] > min(window_stamps):
         raise ValueError(f"{run}: warm-up overlapped the scoring window")
     if observed[-1]["source_ros_ns"] <= max(window_stamps):
@@ -98,7 +98,7 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
     receipts = Counter(tuple(row["frame_key"]) for row in subscriber)
     consumer = summary["camera_to_consumer_latency_ns"]
     if consumer is None:
-        raise ValueError(f"{run}: all results missing, so the selector cannot rank consumer p99")
+        raise ValueError(f"{run}: no results reached the subscriber in the scoring window")
     load_rows = list(read_observations(run / "load.jsonl")) if condition == "tracking" else []
     load_samples = [row["work_ns"] for row in load_rows if tuple(row["frame_key"]) in keys]
     if condition == "tracking" and not load_samples:
@@ -129,7 +129,10 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
     }
 
 
-def run_replay(root, video, model, manifest, round_number, condition, provider, threads):
+def run_replay(
+    root, video, model, manifest, round_number, condition, provider, threads,
+    *, image_subscription_queue_depth=0,
+):
     run = root / f"round-{round_number}-{condition}-{provider}"
     run.mkdir()
     commands = {
@@ -143,6 +146,7 @@ def run_replay(root, video, model, manifest, round_number, condition, provider, 
             onnx_num_threads=threads, input_topic=CAMERA_TOPIC, output_topic=RESULT_TOPIC,
             ready_topic="/nn_bot_delivery/ready", trace_output_frames="true",
             inference_trace_path=run / "inference.jsonl", camera_rate_hz=CAMERA_RATE,
+            image_subscription_queue_depth=image_subscription_queue_depth,
             startup_drop_frames=0, warmup_runs=WARMUP_INFERENCES, iterations=LAST_SCORED_FRAME,
             deadline_ms=DEADLINE_MS, exit_after_benchmark="false",
         ),
@@ -214,7 +218,9 @@ def main():
     parser.add_argument("--video", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--preprocessing-manifest", type=Path)
-    parser.add_argument("--output", type=Path, required=True, help="New run directory")
+    parser.add_argument(
+        "--output", type=Path, required=True, help="Directory to create for reports and traces",
+    )
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()
     if args.threads < 1:

@@ -64,6 +64,7 @@ class InferenceNode(Node):
         self.declare_parameter("results_dir", "stats")
         self.declare_parameter("dataset", "custom")
         self.declare_parameter("synthetic_input", False)
+        self.declare_parameter("image_subscription_queue_depth", 0)
         self.declare_parameter("camera_rate_hz", 0.0)
         self.declare_parameter("warmup_runs", 10)
         self.declare_parameter("warmup_max_runs", 0)
@@ -193,6 +194,10 @@ class InferenceNode(Node):
         if self.output_normalization not in {"none", "l2"}:
             raise ValueError("output_normalization must be 'none' or 'l2'")
         self.synthetic_input = bool(self.get_parameter("synthetic_input").value)
+        queue_depth = self.get_parameter("image_subscription_queue_depth").value
+        if queue_depth < 0:
+            raise ValueError("image_subscription_queue_depth must be zero or a positive integer")
+        self.image_subscription_queue_depth = queue_depth or (5 if self.synthetic_input else 1)
         self.camera_rate_hz = float(self.get_parameter("camera_rate_hz").value)
         self.measurement_mode = str(
             self.get_parameter("measurement_mode").value
@@ -308,8 +313,8 @@ class InferenceNode(Node):
         self.onnxruntime_profile_prefix = profile_prefix
         if "CUDAExecutionProvider" in providers and "CUDAExecutionProvider" not in active_providers:
             self.get_logger().warning(
-                "CUDAExecutionProvider was requested but did not initialize; "
-                f"active providers: {', '.join(active_providers)}"
+                "Could not start CUDAExecutionProvider. "
+                f"Using {', '.join(active_providers)}."
             )
         self.cuda_stream_latencies_ns = []
         self.cuda_input_upload_latencies_ns = []
@@ -349,7 +354,10 @@ class InferenceNode(Node):
         minimum_budget = max(self.warmup_runs, 3 * window)
         self.warmup_max_runs = int(self.get_parameter("warmup_max_runs").value) or minimum_budget
         if window == 1 or self.warmup_max_runs < minimum_budget:
-            raise ValueError("Warm-up window must be zero or at least two, with budget for three windows")
+            raise ValueError(
+                "Set warmup_convergence_window to 0 or at least 2, and set "
+                f"warmup_max_runs to 0 (automatic) or at least {minimum_budget}"
+            )
         self.warmup_converged = None if window == 0 else False
         self.camera_cpu_affinity = [
             int(cpu) for cpu in str(self.get_parameter("camera_cpu_affinity_cpus").value).split(",")
@@ -393,7 +401,6 @@ class InferenceNode(Node):
         self.output_publisher = self.create_publisher(
             Float32MultiArray, str(self.get_parameter("output_topic").value), 10
         )
-        self.image_subscription_queue_depth = 5 if self.synthetic_input else 1
         # Match the dataset runner's reliable synthetic publisher. Live cameras
         # usually publish with best-effort sensor QoS.
         image_qos = QoSProfile(
@@ -418,7 +425,7 @@ class InferenceNode(Node):
                 self.check_camera_data_timeout,
                 clock=self.steady_clock,
             )
-        # Keep the readiness message available when the camera launcher subscribes late.
+        # Retain readiness for camera launchers that subscribe after initialization.
         ready_qos = QoSProfile(
             history=HistoryPolicy.KEEP_LAST,
             depth=1,
@@ -444,8 +451,7 @@ class InferenceNode(Node):
             f"Loaded {model_path.name}; providers: {', '.join(active_providers)}"
         )
         self.get_logger().info(
-            f"[NN_BOT_READY] model/session initialized; subscribed to "
-            f"{self.input_topic}"
+            f"[NN_BOT_READY] Listening for images on {self.input_topic}"
         )
 
     def destroy_node(self):
@@ -621,13 +627,14 @@ class InferenceNode(Node):
             return
         self.camera_data_timeout_expired = True
         self.get_logger().warning(
-            "No images received on "
-            f"{self.input_topic}. Start a camera publisher or use --emulate-camera."
+            f"No images received on {self.input_topic}. "
+            "Start a camera publisher on this topic or rerun the dataset benchmark "
+            "with --emulate-camera."
         )
         rclpy.try_shutdown()
 
     def mark_late_publishes(self, deadline_ns):
-        """Annotate frame observations and return the longest late-publish streak."""
+        """Mark late results and return the longest streak of late publications."""
         consecutive_late_publishes = 0
         max_consecutive_late_publishes = 0
         for frame in self.frame_observations:

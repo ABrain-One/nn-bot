@@ -1,4 +1,4 @@
-"""Replay deterministic RGB frames through NN-Bot without ROS 2."""
+"""Benchmark ONNX inference on synthetic RGB frames without ROS 2."""
 
 import argparse
 import json
@@ -64,7 +64,7 @@ def run_replay(args):
             continue
 
         inference_samples.append(inference_ns)
-        # Measure actual processing and delay relative to the planned arrival.
+        # Measure latency from both the generated frame and its scheduled arrival.
         frame_latencies.append(result_ns - frame_ready_ns)
         scheduled_latencies.append(result_ns - target_ns)
         source_times.append(frame_ready_ns)
