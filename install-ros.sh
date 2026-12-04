@@ -1,49 +1,57 @@
 #!/bin/bash
-# Install ROS 2 Humble Desktop on Ubuntu 22.04.
-set -e
+# Package setup and the talker/listener check follow the ROS 2 Humble guide.
+# https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/Ubuntu-Install-Debs.rst
+set -euo pipefail
 
-echo "Setting up locale..."
-sudo apt update && sudo apt install -y locales
-sudo locale-gen en_US en_US.UTF-8
-sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
-export LANG=en_US.UTF-8
+. /etc/os-release
+if [[ ${ID:-} != ubuntu || ${VERSION_CODENAME:-} != jammy ]]; then
+    printf 'This installer expects Ubuntu 22.04 (Jammy).\n' >&2
+    exit 1
+fi
 
-echo "Enabling the Ubuntu Universe repository..."
-sudo apt install -y software-properties-common
-sudo add-apt-repository -y universe
+export LC_ALL=C.UTF-8
 
-echo "Adding ROS 2 GPG key..."
-sudo apt update && sudo apt install -y curl
-sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key \
-  -o /usr/share/keyrings/ros-archive-keyring.gpg
+printf 'Refreshing Ubuntu package lists and enabling Universe.\n'
+sudo apt-get update --error-on=any
+sudo apt-get install -y --no-remove software-properties-common ca-certificates curl python3
+sudo add-apt-repository --yes --no-update universe
 
-echo "Adding ROS 2 repository..."
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" \
-  | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+# An existing source that serves Humble packages can also supply the install.
+humble_packages=$(apt-cache madison ros-humble-desktop)
+if [[ -z $humble_packages ]]; then
+    printf 'Installing the ROS 2 apt source for Jammy.\n'
+    release_info=$(curl -fsSL --retry 3 \
+        https://api.github.com/repos/ros-infrastructure/ros-apt-source/releases/latest)
+    release=$(python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])' \
+        <<< "$release_info")
+    if [[ ! $release =~ ^[0-9]+([.][0-9]+)+$ ]]; then
+        printf 'Unexpected ros-apt-source release tag: %s\n' "$release" >&2
+        exit 1
+    fi
 
-echo "Updating package lists..."
-sudo apt update
-sudo apt upgrade -y
+    ros_apt_deb=$(mktemp --suffix=.deb)
+    trap 'rm -f -- "$ros_apt_deb"' EXIT
+    asset="ros2-apt-source_${release}.jammy_all.deb"
+    curl -fsSL --retry 3 -o "$ros_apt_deb" \
+        "https://github.com/ros-infrastructure/ros-apt-source/releases/download/$release/$asset"
+    sudo dpkg --install "$ros_apt_deb"
+fi
 
-echo "Installing ROS 2 Humble Desktop..."
-sudo apt install -y ros-humble-desktop
+printf 'Installing Humble Desktop and the ROS development tools.\n'
+sudo apt-get update --error-on=any
+sudo apt-get install -y --no-remove ros-humble-desktop ros-dev-tools
 
-echo "Installing ROS 2 development tools..."
-sudo apt install -y ros-dev-tools
-
-echo "Initializing rosdep..."
-sudo rosdep init || true   # may already be initialized
+if [[ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]]; then
+    sudo rosdep init
+fi
 rosdep update
-
-echo "Adding ROS 2 setup to .bashrc..."
-grep -qxF 'source /opt/ros/humble/setup.bash' ~/.bashrc \
-  || echo 'source /opt/ros/humble/setup.bash' >> ~/.bashrc
 
 cat <<'EOF'
 
-ROS 2 Humble is installed. Open a new Bash terminal to load the environment,
-or run `source /opt/ros/humble/setup.bash` in this terminal.
+Load ROS 2 Humble in each Bash terminal with:
+    source /opt/ros/humble/setup.bash
 
-To test ROS 2, run `ros2 run demo_nodes_cpp talker` and
-`ros2 run demo_nodes_py listener` in separate terminals.
+For a quick check, run the talker and listener in separate terminals:
+    ros2 run demo_nodes_cpp talker
+    ros2 run demo_nodes_py listener
 EOF

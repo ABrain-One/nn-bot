@@ -153,8 +153,12 @@ These commands assume Ubuntu 22.04, ROS 2 Humble, and the system Python 3.10.
 The node uses `rclpy`, `sensor_msgs`, `std_msgs`, and `cv_bridge`. The dataset
 pipeline needs `image_tools` when it starts its own camera.
 
-The install script sets up Humble Desktop and the development tools. It
-uses `sudo` to configure apt and upgrade system packages. [install-ros.sh](install-ros.sh)
+On an up-to-date Ubuntu 22.04 system, run `bash install-ros.sh` to install
+Humble Desktop and the ROS development tools. The script reuses a working
+Humble apt source or installs the official `ros2-apt-source` package for a
+fresh setup. If apt reports a ROS repository signing error, follow the
+signing key migration guide before rerunning the script.
+[Install script](install-ros.sh) · [ROS 2 Humble installation guide](https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/Ubuntu-Install-Debs.rst) · [ROS signing key migration guide](https://discourse.openrobotics.org/t/ros-signing-key-migration-guide/43937)
 
 Run the following from the repo root. Keep `--system-site-packages` so the
 virtual environment can import ROS. This example installs the CPU runtime.
