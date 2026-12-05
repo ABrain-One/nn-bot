@@ -12,13 +12,16 @@ from unittest.mock import Mock, patch
 import numpy as np
 
 from ab.bot.dataset_pipeline import (
+	_benchmark_cache_key,
 	_build_preprocessing_manifest,
 	_camera_emulator_command,
 	_inference_command,
 	_inference_failure_message,
+	_inference_parameters,
 	_has_complete_record,
 	_merge_profile,
 	_replace_adaptive_avg_pools,
+	_run_model,
 	_wait_for_inference_readiness,
 	_write_nn_stat_exports,
 	assess_gpu_load,
@@ -94,15 +97,12 @@ class DatasetPipelineTests(unittest.TestCase):
 
 		np.testing.assert_allclose(actual, reference, rtol=0, atol=1e-6)
 
-	def test_complete_record_matches_preprocessing_and_output_contract(self):
+	def test_complete_record_requires_matching_model_and_measurement_settings(self):
 		with TemporaryDirectory() as directory:
 			root = Path(directory)
-			args = SimpleNamespace(
-				results_dir=root / "stats",
-				dataset="cifar-10",
-				onnx_dir=root / "onnx",
-				output_normalization="none",
-			)
+			args = parser().parse_args(["--model", "AirNet", "--emulate-camera"])
+			args.results_dir = root / "stats"
+			args.onnx_dir = root / "onnx"
 			manifest = {
 				"version": 1,
 				"transform": "norm_128",
@@ -111,12 +111,18 @@ class DatasetPipelineTests(unittest.TestCase):
 			manifest_path = args.onnx_dir / args.dataset / "AirNet.preprocess.json"
 			manifest_path.parent.mkdir(parents=True)
 			manifest_path.write_text(json.dumps(manifest))
+			model_path = manifest_path.with_name("AirNet.onnx")
+			model_path.write_bytes(b"onnx export")
+
+			def cache_key():
+				return _benchmark_cache_key(model_path, args, _inference_parameters(args))
+
 			report_path = (
 				args.results_dir / "AirNet"
 				/ f"robot_{args.dataset}_{socket.gethostname()}.json"
 			)
 			report_path.parent.mkdir(parents=True)
-			report_path.write_text(json.dumps({
+			report = {
 				"valid": True,
 				"dataset": args.dataset,
 				"profile_version": 8,
@@ -128,20 +134,54 @@ class DatasetPipelineTests(unittest.TestCase):
 				"preprocessing_provenance_valid": True,
 				"preprocessing": manifest,
 				"output_normalization": "none",
-			}))
+			}
+			report_path.write_text(json.dumps(report))
+			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			report["benchmark_cache_key"] = cache_key()
+			report_path.write_text(json.dumps(report))
+			self.assertTrue(_has_complete_record("AirNet", args, cache_key()))
+			for setting, value in {
+				"onnx_provider": "cpu",
+				"output_normalization": "l2",
+				"camera_rate_hz": args.camera_rate_hz + 1,
+				"deadline_ms": 40.0,
+				"warmup_runs": 20,
+				"iterations": 120,
+				"onnx_num_threads": 4,
+				"min_measurement_seconds": 2.0,
+			}.items():
+				with self.subTest(setting=setting):
+					with patch.object(args, setting, value):
+						self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			model_path.write_bytes(b"new export!")
+			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			model_path.write_bytes(b"onnx export")
+			self.assertTrue(_has_complete_record("AirNet", args, cache_key()))
+			manifest_path.write_text(json.dumps({**manifest, "transform": "norm_160"}))
+			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			manifest_path.write_text(json.dumps(manifest))
+			report.pop("onnxruntime_latency_ns")
+			report_path.write_text(json.dumps(report))
+			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
 
-			self.assertTrue(_has_complete_record("AirNet", args))
-			record = json.loads(report_path.read_text())
-			args.onnx_provider = "cpu"
-			self.assertFalse(_has_complete_record("AirNet", args))
-			args.onnx_provider = "auto"
-			record.pop("onnxruntime_latency_ns")
-			report_path.write_text(json.dumps(record))
-			self.assertFalse(_has_complete_record("AirNet", args))
-			record["onnxruntime_latency_ns"] = {"avg": 123.0}
-			report_path.write_text(json.dumps(record))
-			args.output_normalization = "l2"
-			self.assertFalse(_has_complete_record("AirNet", args))
+	def test_run_without_new_ros_report_cannot_reuse_old_report(self):
+		with TemporaryDirectory() as directory:
+			root = Path(directory)
+			args = parser().parse_args(["--model", "AirNet"])
+			args.results_dir = root
+			existing = root / "AirNet" / f"robot_{args.dataset}_{socket.gethostname()}.json"
+			existing.parent.mkdir()
+			existing.write_text('{"valid": true}')
+			process = Mock(wait=Mock(return_value=0), poll=Mock(return_value=0))
+			with patch("ab.bot.dataset_pipeline._inference_command", return_value=["ros-node"]), patch(
+				"ab.bot.dataset_pipeline.subprocess.Popen", return_value=process,
+			):
+				outcome = _run_model(
+					root / "AirNet.onnx", "AirNet", args, _inference_parameters(args),
+					root / "new-report.json",
+				)
+			self.assertIn("without producing a new benchmark report", outcome)
+			self.assertEqual(json.loads(existing.read_text()), {"valid": True})
 
 	def test_cli_supports_export_only(self):
 		self.assertTrue(parser().parse_args(["--model", "AirNet", "--export-only"]).export_only)

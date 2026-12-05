@@ -1,0 +1,36 @@
+name: ROS 2 Humble
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  frame-trace:
+    runs-on: ubuntu-24.04
+    container: ros:humble-ros-core-jammy
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install test dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv ros-humble-cv-bridge
+          python3 -m venv --system-site-packages /tmp/nn-bot-ci-venv
+          /tmp/nn-bot-ci-venv/bin/python -m pip install --no-cache-dir -r requirements.txt onnx pytest
+
+      - name: Run the ROS integration tests
+        env:
+          NN_BOT_RUN_ROS_TESTS: "1"
+          ROS_LOCALHOST_ONLY: "1"
+          ROS_DOMAIN_ID: "108"
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: |
+          source /opt/ros/humble/setup.bash
+          /tmp/nn-bot-ci-venv/bin/python -m pytest -q -rs tests/test_frame_trace_ros.py

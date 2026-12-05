@@ -46,6 +46,43 @@ def _spin_until(executor, condition, description):
     assert condition(), f"Timed out waiting for {description}"
 
 
+def test_saturated_report_completes_after_exceeding_sample_target(tmp_path):
+    import rclpy
+    from rclpy.executors import SingleThreadedExecutor
+
+    from ab.bot.port import InferenceNode
+
+    model = tmp_path / "duration.onnx"
+    report_path = tmp_path / "raw" / "report.json"
+    _write_test_model(model)
+    rclpy.init(args=[
+        "--ros-args",
+        "-p", f"model_path:={model}",
+        "-p", f"benchmark_report_path:={report_path}",
+        "-p", "onnx_execution_mode:=cpu",
+        "-p", "onnx_num_threads:=1",
+        "-p", "measurement_mode:=saturated",
+        "-p", "warmup_runs:=1",
+        "-p", "iterations:=1",
+        "-p", "min_measurement_seconds:=0.1",
+    ])
+    executor = SingleThreadedExecutor()
+    inference = None
+    try:
+        inference = InferenceNode()
+        executor.add_node(inference)
+        _spin_until(executor, lambda: report_path.is_file(), "duration benchmark report")
+        report = json.loads(report_path.read_text())
+        assert report["measured_iterations"] > report["iterations"]
+        assert report["measurement_elapsed_seconds"] >= 0.1
+        assert report["run_complete"] is True
+    finally:
+        executor.shutdown()
+        if inference is not None:
+            inference.destroy_node()
+        rclpy.try_shutdown()
+
+
 def test_ros_frame_trace_reports_injected_drops_and_deadline_misses(tmp_path):
     import rclpy
     from rclpy.executors import SingleThreadedExecutor
@@ -173,6 +210,8 @@ def test_ros_frame_trace_reports_injected_drops_and_deadline_misses(tmp_path):
         executor.remove_node(inference)
         inference.destroy_node()
         inference = None
+        benchmark_report, = (tmp_path / model.stem).glob("robot_*.json")
+        assert json.loads(benchmark_report.read_text())["run_complete"] is False
         report = summarize_frames(
             map(json.loads, source_log.getvalue().splitlines()[1:]),
             map(json.loads, receipt_log.getvalue().splitlines()),

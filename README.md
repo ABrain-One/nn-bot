@@ -350,10 +350,11 @@ the full set.
 python -m ab.bot.dataset_pipeline --all-models --dataset cifar-10 --limit 3
 ```
 
-The pipeline can reuse a complete, valid report. Its cache checks cover only
-part of the benchmark configuration, so use a fresh `--results-dir` when
-changing the rate, deadline, iteration count, or thread count. Use `--force`
-to export and benchmark again in the existing directory. With
+The pipeline reuses a complete, valid report when the ONNX file's SHA-256,
+preprocessing manifest, and benchmark settings match. Older reports without
+a cache key are measured again. Use a fresh `--results-dir` to keep both
+results when comparing configurations, or `--force` to re-export and
+benchmark in the existing directory. With
 `--benchmark-repeats 3`, each round starts a fresh inference process per
 model, rotates the model order, and saves reports in `benchmark-*/repeat-*/`.
 
@@ -520,11 +521,9 @@ and `onnxruntime_cuda_output_download_ns`.
   after the first 15 warm-ups. If they still haven't settled by the 60th
   warm-up, the report records a quality error. `--min-measurement-seconds 30`
   keeps timing until at least 30 seconds and the iteration target are reached.
-  The current report can mark the run incomplete when the duration target
-  causes it to collect extra samples. As a workaround, leave the duration
-  option at its default, choose an iteration target for the intended run
-  length, and check `measurement_elapsed_seconds` afterward. Set
-  `--model-timeout` to cover startup, warm-up, and measurement.
+  The report shows the actual sample count in `measured_iterations` and
+  the elapsed time in `measurement_elapsed_seconds`. Set `--model-timeout`
+  to cover startup, warm-up, and measurement.
 - **Frame and saturated modes.** In `frame` mode, the node measures inference
   as images arrive. `--measurement-mode saturated` runs ONNX back to back on
   a prepared input. In simulation, use `--use-sim-time` for the ROS simulation
@@ -861,22 +860,24 @@ python -m pip install pytest onnx
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs
 ```
 
-To include the ROS integration test, pick an unused local ROS domain. The
-test drops an input and a result, sends an invalid image, and delays two more
-results. It checks for five misses, with three in a row.
+To include the ROS integration tests, pick an unused local ROS domain. The
+frame trace test drops an input and a result, sends an invalid image, and
+delays two more results. It checks for five misses, with three in a row.
+The duration test checks that a successful run can exceed its sample target.
 
 ```bash
 ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=108 NN_BOT_RUN_ROS_TESTS=1 \
     PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs
 ```
 
-Add `tests/test_frame_trace_ros.py` to run only the ROS integration test. It
-generates its own ONNX model and runs on CPU. As a mapped user in a container,
-set `ROS_LOG_DIR` to a writable directory such as `/tmp/nn-bot-ros-log`.
+Add `tests/test_frame_trace_ros.py` to run the same CPU integration tests as
+CI. The tests generate their own ONNX models. As a mapped user in a
+container, set `ROS_LOG_DIR` to a writable directory such as
+`/tmp/nn-bot-ros-log`. [GitHub Actions workflow](.github/workflows/ros-humble.yml)
 
 ## Repository layout
 
 - [ab/bot/](ab/bot/) has the ROS nodes, export pipeline, and benchmark tools.
-- [tests/](tests/) has the unit tests and ROS integration test.
+- [tests/](tests/) has the unit and ROS integration tests.
 - [stats/](stats/) has saved JSON reports, NN-Stat CSVs, and provider traces.
   Look in `_work/` for local model exports and temporary runs.

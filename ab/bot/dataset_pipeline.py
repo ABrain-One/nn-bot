@@ -5,6 +5,7 @@ import ast
 import csv
 import datetime
 import gc
+import hashlib
 import importlib
 import inspect
 import json
@@ -711,7 +712,24 @@ def _report_path(model_name, args):
     return args.results_dir / model_name / f"robot_{args.dataset}_{socket.gethostname()}.json"
 
 
-def _has_complete_record(model_name, args):
+def _model_sha256(model_path):
+    digest = hashlib.sha256()
+    with model_path.open("rb") as model_file:
+        for chunk in iter(lambda: model_file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _benchmark_cache_key(model_path, args, inference_parameters):
+    return {
+        "model_sha256": _model_sha256(model_path),
+        "inference_parameters": inference_parameters,
+        "gpu_busy_policy": args.gpu_busy_policy,
+        "model_timeout": args.model_timeout,
+    }
+
+
+def _has_complete_record(model_name, args, cache_key):
     path = _report_path(model_name, args)
     if not path.is_file():
         return False
@@ -720,6 +738,8 @@ def _has_complete_record(model_name, args):
         manifest_path = args.onnx_dir / args.dataset / f"{model_name}.preprocess.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
+        return False
+    if not isinstance(record, dict) or record.get("benchmark_cache_key") != cache_key:
         return False
     inference_timing = record.get("onnxruntime_latency_ns")
     return (
@@ -773,7 +793,7 @@ def _measurement_quality_errors(record, ros_gpu_preflight, pytorch_gpu_preflight
         )
     if record.get("run_complete") is not True:
         measurement_quality_errors.append(
-            "ROS benchmark did not complete the requested number of frames"
+            "ROS benchmark did not complete the requested measurement successfully"
         )
     for label, preflight in (
         ("ROS", ros_gpu_preflight),
@@ -803,9 +823,12 @@ def _measurement_quality_errors(record, ros_gpu_preflight, pytorch_gpu_preflight
     return list(dict.fromkeys(measurement_quality_errors))
 
 
-def _merge_profile(model_name, args, profile):
+def _merge_profile(model_name, args, profile, *, cache_key=None, record=None):
     path = _report_path(model_name, args)
-    record = json.loads(path.read_text(encoding="utf-8"))
+    if record is None:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    if cache_key is not None:
+        record["benchmark_cache_key"] = cache_key
     analytics = record.setdefault("device_analytics", {})
     ort_version = analytics.get("onnxruntime_version")
     ort_providers = analytics.get("providers")
@@ -1070,23 +1093,12 @@ def _write_nn_stat_exports(path, model_name, record=None, *, nn_stat_export="no"
         csv_path.unlink(missing_ok=True)
 
 
-def _run_model(model_path, model_name, args):
-    report_path = _report_path(model_name, args)
-    if _has_complete_record(model_name, args) and not args.force:
-        print(f"[SKIP] {model_name}: valid result already exists")
-        return True
-    if args.force:
-        report_path.unlink(missing_ok=True)
-        report_path.with_name(f"{report_path.stem}_nn_stat.csv").unlink(missing_ok=True)
-
-    params = {
-        "model_path": model_path.resolve(),
+def _inference_parameters(args):
+    return {
         "input_topic": args.input_topic,
         "output_topic": args.output_topic,
         "trace_output_frames": args.trace_output_frames,
-        "preprocessing_manifest": model_path.with_suffix(".preprocess.json").resolve(),
         "output_normalization": args.output_normalization,
-        "results_dir": args.results_dir.resolve(),
         "dataset": args.dataset,
         "synthetic_input": args.emulate_camera,
         "emulator": args.emulate_camera,
@@ -1116,10 +1128,24 @@ def _run_model(model_path, model_name, args):
         "gpu_utilization_limit": args.gpu_utilization_limit,
         "gpu_memory_limit_percent": args.gpu_memory_limit_percent,
         "enable_onnx_profiling": args.enable_onnx_profiling,
+    }
+
+
+def _run_model(model_path, model_name, args, inference_parameters, run_report):
+    report_path = _report_path(model_name, args)
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    if args.force:
+        report_path.unlink(missing_ok=True)
+        report_path.with_name(f"{report_path.stem}_nn_stat.csv").unlink(missing_ok=True)
+    params = {
+        **inference_parameters,
+        "model_path": model_path.resolve(),
+        "preprocessing_manifest": model_path.with_suffix(".preprocess.json").resolve(),
+        "results_dir": args.results_dir.resolve(),
+        "benchmark_report_path": run_report,
         "exit_after_benchmark": True,
     }
     if args.trace_output_frames and args.measurement_mode == "frame":
-        report_path.parent.mkdir(parents=True, exist_ok=True)
         trace_dir = tempfile.mkdtemp(prefix="frame-trace-", dir=report_path.parent.resolve())
         params["inference_trace_path"] = Path(trace_dir) / "inference.jsonl"
     command = _inference_command()
@@ -1181,9 +1207,13 @@ def _run_model(model_path, model_name, args):
     )
     if failure_message is not None:
         return failure_message
-    if not report_path.exists():
-        return "ROS node exited without producing a benchmark report"
-    return True
+    try:
+        record = json.loads(run_report.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return "ROS node exited without producing a new benchmark report"
+    if not isinstance(record, dict):
+        return "ROS node produced an invalid benchmark report"
+    return record
 
 
 def parser():
@@ -1358,16 +1388,16 @@ def parser():
     ap.add_argument(
         "--force", action="store_true", help="Re-export and rerun models that already have results"
     )
-    return ap
-
-
-def main(args=None):
-    ap = parser()
     ap.add_argument(
         "--cuda-io-binding",
         action="store_true",
         help="Record CUDA stream latency with device-bound ONNX Runtime inputs and outputs",
     )
+    return ap
+
+
+def main(args=None):
+    ap = parser()
     args = ap.parse_args(args)
     if args.preserve_batchnorm and not args.export_only:
         ap.error("--preserve-batchnorm requires --export-only")
@@ -1487,7 +1517,9 @@ def main(args=None):
                 completed += 1
                 print(f"[EXPORTED] {model_path}")
                 continue
-            if _has_complete_record(name, args) and not args.force:
+            inference_parameters = _inference_parameters(args)
+            cache_key = _benchmark_cache_key(model_path, args, inference_parameters)
+            if not args.force and _has_complete_record(name, args, cache_key):
                 _write_nn_stat_exports(
                     _report_path(name, args), name, nn_stat_export=args.nn_stat_export
                 )
@@ -1512,13 +1544,23 @@ def main(args=None):
                 print(f"[FAIL] {name}: GPU became busy before CUDA profiling", flush=True)
                 failed.append(run_label)
                 continue
-            run_result = _run_model(model_path, name, args)
-            if run_result is not True:
+            # Use a private report path so a prior run cannot supply this trial's measurements.
+            with tempfile.TemporaryDirectory(prefix="nn-bot-ros-report-") as run_directory:
+                run_result = _run_model(
+                    model_path, name, args, inference_parameters,
+                    Path(run_directory) / "report.json",
+                )
+            if isinstance(run_result, str):
                 failed.append(run_label)
                 failure_reasons[run_label] = str(run_result)
                 print(f"[FAIL] {name}: {run_result}", flush=True)
                 continue
-            if _merge_profile(name, args, profile):
+            if (
+                run_result.get("preprocessing") != preprocessing_manifest
+                or _model_sha256(model_path) != cache_key["model_sha256"]
+            ):
+                raise RuntimeError("The ONNX model or preprocessing changed during the benchmark")
+            if _merge_profile(name, args, profile, cache_key=cache_key, record=run_result):
                 completed += 1
             else:
                 failed.append(run_label)

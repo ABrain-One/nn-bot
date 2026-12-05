@@ -62,6 +62,7 @@ class InferenceNode(Node):
         self.declare_parameter("preprocessing_manifest", "")
         self.declare_parameter("output_normalization", "none")
         self.declare_parameter("results_dir", "stats")
+        self.declare_parameter("benchmark_report_path", "")
         self.declare_parameter("dataset", "custom")
         self.declare_parameter("synthetic_input", False)
         self.declare_parameter("image_subscription_queue_depth", 0)
@@ -177,6 +178,8 @@ class InferenceNode(Node):
             model_path, manifest_path
         )
         self.results_dir = Path(self.get_parameter("results_dir").value).expanduser()
+        report_path = self.get_parameter("benchmark_report_path").value
+        self.benchmark_report_path = Path(report_path).expanduser() if report_path else None
         configured_dataset = str(self.get_parameter("dataset").value)
         if (
             self.preprocessing_manifest is not None
@@ -496,6 +499,9 @@ class InferenceNode(Node):
 
     def measurement_complete(self):
         self.measurement_elapsed_ns = time.perf_counter_ns() - self.measurement_started_ns
+        return self.measurement_targets_met()
+
+    def measurement_targets_met(self):
         return (
             len(self.latencies_ns) >= self.iterations
             and self.measurement_elapsed_ns >= self.min_measurement_seconds * 1_000_000_000
@@ -806,7 +812,7 @@ class InferenceNode(Node):
             "valid": False,
             "profile_version": 8,
             "run_complete": (
-                len(self.latencies_ns) == self.iterations and self.failed_frames == 0
+                self.measurement_targets_met() and self.failed_frames == 0
             ),
             "measurement_conditions_valid": measurement_conditions_valid,
             "preprocessing_provenance_valid": preprocessing_provenance_valid,
@@ -995,10 +1001,11 @@ class InferenceNode(Node):
         }
         record["warmup_runs"] = self.warmup_runs
         record["completed_warmups"] = self.completed_warmups
-        output_dir = self.results_dir / self.model_path.stem
-        output_dir.mkdir(parents=True, exist_ok=True)
         dataset = str(self.get_parameter("dataset").value)
-        output_path = output_dir / f"robot_{dataset}_{socket.gethostname()}.json"
+        output_path = self.benchmark_report_path or (
+            self.results_dir / self.model_path.stem / f"robot_{dataset}_{socket.gethostname()}.json"
+        )
+        output_path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
         temporary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
         temporary_path.replace(output_path)
