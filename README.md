@@ -350,13 +350,13 @@ the full set.
 python -m ab.bot.dataset_pipeline --all-models --dataset cifar-10 --limit 3
 ```
 
-The pipeline reuses a complete, valid report when the ONNX file's SHA-256,
-preprocessing manifest, and benchmark settings match. Older reports without
-a cache key are measured again. Use a fresh `--results-dir` to keep both
-results when comparing configurations, or `--force` to re-export and
-benchmark in the existing directory. With
-`--benchmark-repeats 3`, each round starts a fresh inference process per
-model, rotates the model order, and saves reports in `benchmark-*/repeat-*/`.
+Rerunning the same benchmark reuses the saved report if it passed validation
+and the model hash, preprocessing manifest, and settings still match. A
+report without a cache key triggers a fresh run. Use a different
+`--results-dir` for each configuration if you want to keep both reports.
+`--force` re-exports the model and benchmarks it again in the same directory.
+With `--benchmark-repeats 3`, each round starts a new inference process for
+each model, rotates the model order, and saves reports in `benchmark-*/repeat-*/`.
 
 ### Preprocessing and correctness
 
@@ -799,20 +799,19 @@ taskset -c 0-3 python -m ab.bot.replay_benchmark \
     --threads 4 --output nn-bot-results/delivery-under-load
 ```
 
-Each of the six rounds tests CPU and strict CUDA with and without an OpenCV
-feature tracker subscribed to the same image topic. Even rounds run the
-trials in reverse order. Each trial replays the same frames at 30 Hz and scores
-source frames 61–300 against a 33 ms deadline. The replay publisher stamps
-each image just before publication. On the workstation, the tracker stands
-in for concurrent onboard perception. To measure the deployed system, run
-the experiment with the robot's actual workload.
+Each round runs four trials. CPU and strict CUDA each get a trial with the
+OpenCV tracker on the image topic and a trial without it. Even rounds reverse
+the order. Each trial plays the same video at 30 Hz and checks frames 61–300
+against a 33 ms deadline. The timer starts at the image stamp, set just before
+publication. The tracker adds perception load on the workstation. Use the
+robot's actual workload when you repeat the experiment on hardware.
 
-`protocol.json` records the inputs and settings. Each trial saves its
-commands, ROS report, raw traces, and `result.json`, which includes host-side
-ONNX Runtime p99 for completed inferences in the scored window. Subscriber
-deadline misses include late and missing results. `comparison.json` applies
-both selection rules to rounds 1–3 and reports rounds 4–6 for each provider
-and load condition. Compare the held-out miss counts for both providers.
+`protocol.json` lists the inputs and settings. Each trial keeps its commands,
+ROS report, and raw traces. In `result.json`, host-side ONNX Runtime p99
+covers completed inferences in the scored window. The miss count includes
+late results and frames whose results never arrived. `comparison.json`
+applies both selection rules to the first three rounds and uses the last
+three to show how each provider performed with the tracker on and off.
 
 In the AirNet workstation study, both selection rules picked CUDA. In the
 held-out rounds with tracking, CPU missed 99 of 720 source frames and CUDA

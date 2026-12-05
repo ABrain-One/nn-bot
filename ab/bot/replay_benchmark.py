@@ -1,4 +1,4 @@
-"""Compare ROS 2 subscriber delivery for CPU and CUDA inference on the same video."""
+"""Replay one video and count which ROS 2 results reach the subscriber on time."""
 
 import argparse
 from collections import Counter
@@ -219,7 +219,7 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--preprocessing-manifest", type=Path)
     parser.add_argument(
-        "--output", type=Path, required=True, help="Directory to create for reports and traces",
+        "--output", type=Path, required=True, help="New directory for the run reports and traces",
     )
     parser.add_argument("--threads", type=int, default=4)
     args = parser.parse_args()

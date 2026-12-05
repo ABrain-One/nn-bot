@@ -16,7 +16,7 @@ sudo apt-get update --error-on=any
 sudo apt-get install -y --no-remove software-properties-common ca-certificates curl python3
 sudo add-apt-repository --yes --no-update universe
 
-# An existing source that serves Humble packages can also supply the install.
+# Reuse the current apt source if it already lists Humble Desktop.
 humble_packages=$(apt-cache madison ros-humble-desktop)
 if [[ -z $humble_packages ]]; then
     printf 'Installing the ROS 2 apt source for Jammy.\n'
@@ -51,7 +51,7 @@ cat <<'EOF'
 Load ROS 2 Humble in each Bash terminal with:
     source /opt/ros/humble/setup.bash
 
-For a quick check, run the talker and listener in separate terminals:
+To check that ROS messages are getting through, run these in separate terminals:
     ros2 run demo_nodes_cpp talker
     ros2 run demo_nodes_py listener
 EOF

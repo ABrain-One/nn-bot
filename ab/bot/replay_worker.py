@@ -1,4 +1,4 @@
-"""Replay video as ROS images or track features in the replayed frames."""
+"""Publish video frames as ROS images or track features in those images."""
 
 import argparse
 import math
@@ -98,7 +98,7 @@ def load(node, args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    player = commands.add_parser("play", help="Publish a prerecorded video at a fixed cadence")
+    player = commands.add_parser("play", help="Publish video frames at the requested rate")
     player.add_argument("video", type=Path)
     player.add_argument("source_log", type=Path)
     player.add_argument("--topic", required=True)

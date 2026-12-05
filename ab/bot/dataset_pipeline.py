@@ -793,7 +793,7 @@ def _measurement_quality_errors(record, ros_gpu_preflight, pytorch_gpu_preflight
         )
     if record.get("run_complete") is not True:
         measurement_quality_errors.append(
-            "ROS benchmark did not complete the requested measurement successfully"
+            "ROS benchmark did not finish with both measurement targets met and no failed frames"
         )
     for label, preflight in (
         ("ROS", ros_gpu_preflight),
@@ -1523,7 +1523,7 @@ def main(args=None):
                 _write_nn_stat_exports(
                     _report_path(name, args), name, nn_stat_export=args.nn_stat_export
                 )
-                print(f"[SKIP] {name}: valid CPU/GPU profile already exists")
+                print(f"[SKIP] {name}: saved report matches this benchmark")
                 completed += 1
                 continue
             profile = profile_model(
@@ -1544,7 +1544,7 @@ def main(args=None):
                 print(f"[FAIL] {name}: GPU became busy before CUDA profiling", flush=True)
                 failed.append(run_label)
                 continue
-            # Use a private report path so a prior run cannot supply this trial's measurements.
+            # Give this run its own report so it never picks up an old result.
             with tempfile.TemporaryDirectory(prefix="nn-bot-ros-report-") as run_directory:
                 run_result = _run_model(
                     model_path, name, args, inference_parameters,
