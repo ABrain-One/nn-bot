@@ -1,6 +1,44 @@
 import json
+from unittest.mock import Mock
 
 import pytest
+
+
+@pytest.mark.parametrize(("mode", "provider"), [
+    ("tensorrt", "TensorrtExecutionProvider"),
+    ("openvino", "OpenVINOExecutionProvider"),
+])
+def test_accelerated_modes_require_the_requested_provider(tmp_path, monkeypatch, mode, provider):
+    from ab.bot.inference import InferenceEngine
+
+    session = Mock()
+    session.get_providers.return_value = [provider, "CPUExecutionProvider"]
+    session.get_inputs.return_value = [Mock()]
+    create_session = Mock(return_value=session)
+    monkeypatch.setattr("ab.bot.inference.ort.InferenceSession", create_session)
+    model_path = tmp_path / "model.onnx"
+    InferenceEngine(
+        model_path, onnx_execution_mode=mode, providers=[provider], onnx_num_threads=2,
+    )
+    kwargs = create_session.call_args.kwargs
+    assert kwargs["sess_options"].get_session_config_entry("session.disable_cpu_ep_fallback") == "1"
+    session.disable_fallback.assert_called_once_with()
+    if mode == "openvino":
+        name, options = kwargs["providers"][0]
+        assert name == provider
+        assert options["device_type"] == "CPU"
+        assert json.loads(options["load_config"])["CPU"] == {
+            "INFERENCE_PRECISION_HINT": "f32",
+            "INFERENCE_NUM_THREADS": 2,
+        }
+    else:
+        assert kwargs["providers"] == [provider]
+
+    session.get_providers.return_value = ["CPUExecutionProvider"]
+    with pytest.raises(RuntimeError, match=f"requested {provider}"):
+        InferenceEngine(
+            model_path, onnx_execution_mode=mode, providers=[provider], onnx_num_threads=2,
+        )
 
 
 def test_standalone_reports_only_measured_frames(tmp_path, capsys, monkeypatch):

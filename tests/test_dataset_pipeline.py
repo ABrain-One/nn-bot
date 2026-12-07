@@ -206,12 +206,11 @@ class DatasetPipelineTests(unittest.TestCase):
 
 		self.assertTrue(args.enable_onnx_profiling)
 
-	def test_cli_selects_strict_onnx_cpu_or_cuda_provider(self):
-		cpu = parser().parse_args(["--model", "AirNet", "--onnx-provider", "cpu"])
-		cuda = parser().parse_args(["--model", "AirNet", "--onnx-provider", "cuda"])
-
-		self.assertEqual(cpu.onnx_provider, "cpu")
-		self.assertEqual(cuda.onnx_provider, "cuda")
+	def test_cli_selects_strict_onnx_provider(self):
+		for mode in ("cpu", "cuda", "tensorrt", "openvino"):
+			with self.subTest(mode=mode):
+				args = parser().parse_args(["--model", "AirNet", "--onnx-provider", mode])
+				self.assertEqual(_inference_parameters(args)["onnx_execution_mode"], mode)
 
 	def test_cli_supports_camera_emulation_and_rate(self):
 		args = parser().parse_args(["--model", "AirNet", "--emulate-camera", "--camera-rate-hz", "24"])
@@ -527,18 +526,21 @@ class DatasetPipelineTests(unittest.TestCase):
 				record["onnxruntime_active_providers"],
 				["CUDAExecutionProvider", "CPUExecutionProvider"],
 			)
-			record["onnxruntime_execution_mode"] = "cuda"
-			record["onnxruntime_requested_providers"] = ["CUDAExecutionProvider"]
-			path.write_text(json.dumps(record))
-			self.assertTrue(_merge_profile("AirNet", args, profile))
-			record = json.loads(path.read_text())
-			self.assertEqual(
-				record["onnxruntime_provider"], "CUDAExecutionProvider"
-			)
-			self.assertEqual(
-				record["onnxruntime_provider_status"],
-				"strict CUDA execution; CPU EP fallback disabled",
-			)
+			for mode, provider, status in (
+				("cuda", "CUDAExecutionProvider", "strict CUDA execution; CPU EP fallback disabled"),
+				("tensorrt", "TensorrtExecutionProvider", "strict TensorRT execution; CPU EP fallback disabled"),
+				("openvino", "OpenVINOExecutionProvider", "strict OpenVINO CPU execution; ONNX Runtime CPU EP fallback disabled"),
+			):
+				with self.subTest(mode=mode):
+					record["onnxruntime_execution_mode"] = mode
+					record["onnxruntime_requested_providers"] = [provider]
+					record["device_analytics"]["providers"] = [provider, "CPUExecutionProvider"]
+					path.write_text(json.dumps(record))
+					self.assertTrue(_merge_profile("AirNet", args, profile))
+					record = json.loads(path.read_text())
+					self.assertEqual(record["onnxruntime_provider"], provider)
+					self.assertEqual(record["onnxruntime_provider_status"], status)
+					self.assertEqual(record["onnxruntime_consistency_providers"], ["CPUExecutionProvider"])
 			record["onnxruntime_execution_mode"] = "auto"
 			path.write_text(json.dumps(record))
 

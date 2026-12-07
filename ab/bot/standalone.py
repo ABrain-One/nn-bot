@@ -13,6 +13,7 @@ import onnxruntime as ort
 
 from ab.bot.inference import InferenceEngine, model_preprocessing, prepare_onnx_providers
 from ab.bot.runtime import (
+    ONNX_EXECUTION_MODES,
     assess_gpu_load,
     get_cpu_affinity,
     measurement_condition_warnings,
@@ -92,6 +93,7 @@ def run_replay(args):
         "onnxruntime_version": ort.__version__,
         "onnxruntime_execution_mode": args.onnx_provider,
         "onnxruntime_active_providers": engine.session.get_providers(),
+        "onnxruntime_provider_options": engine.session.get_provider_options(),
         "onnx_num_threads": args.onnx_num_threads,
         "input_shape": input_shape,
         "output_shape": output.shape,
@@ -119,7 +121,7 @@ def main(argv=None):
     parser.add_argument("--model", type=Path, required=True, help="Path to an ONNX model")
     parser.add_argument("--preprocessing-manifest", type=Path)
     parser.add_argument("--output-normalization", choices=("none", "l2"), default="none")
-    parser.add_argument("--onnx-provider", choices=("cpu", "cuda", "auto"), default="cpu")
+    parser.add_argument("--onnx-provider", choices=ONNX_EXECUTION_MODES, default="cpu")
     parser.add_argument("--onnx-num-threads", type=int, default=1)
     parser.add_argument("--frame-rate-hz", type=float, default=30.0)
     parser.add_argument("--width", type=int, default=640)

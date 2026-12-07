@@ -20,7 +20,7 @@ from ab.bot.demo import ros_command, start_process, wait_for
 from ab.bot.frame_trace import read_observations, summarize_frames
 from ab.bot.inference import model_preprocessing
 from ab.bot.replay_selection import compare_selectors
-from ab.bot.runtime import timing_stats
+from ab.bot.runtime import ONNX_PROVIDER_BY_MODE, TENSORRT_STARTUP_TIMEOUT_SECONDS, timing_stats
 
 
 CAMERA_TOPIC = "/nn_bot_delivery/camera"
@@ -33,7 +33,8 @@ LAST_SCORED_FRAME = 300
 REPLAY_FRAMES = 480
 CALIBRATION = (1, 2, 3)
 HOLDOUT = (4, 5, 6)
-MATCHES = (("idle", "cpu"), ("idle", "cuda"), ("tracking", "cpu"), ("tracking", "cuda"))
+CONDITIONS = ("idle", "tracking")
+DEFAULT_PROVIDERS = ("cpu", "cuda")
 
 
 def write_json(path, value):
@@ -67,8 +68,8 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
     ros_report, = ros_reports
     report = json.loads(ros_report.read_text(encoding="utf-8"))
     active = report["onnxruntime_active_providers"]
-    expected = {"cpu": "CPUExecutionProvider", "cuda": "CUDAExecutionProvider"}[provider]
-    if report["onnxruntime_execution_mode"] != provider or active[0] != expected:
+    expected = ONNX_PROVIDER_BY_MODE[provider]
+    if report["onnxruntime_execution_mode"] != provider or active[:1] != [expected]:
         raise ValueError(f"{run}: unexpected runtime providers {active}")
     if report["onnxruntime_inference_time_scope"] != "session_run_only":
         raise ValueError(f"{run}: expected host timing around session.run()")
@@ -131,7 +132,7 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
 
 def run_replay(
     root, video, model, manifest, round_number, condition, provider, threads,
-    *, image_subscription_queue_depth=0,
+    *, image_subscription_queue_depth=0, inference_python=None,
 ):
     run = root / f"round-{round_number}-{condition}-{provider}"
     run.mkdir()
@@ -141,7 +142,7 @@ def run_replay(
             RESULT_TOPIC, str(run / "subscriber.jsonl"),
         ],
         "inference": ros_command(
-            "ab.bot.port", model_path=model, preprocessing_manifest=manifest,
+            "ab.bot.port", python=inference_python, model_path=model, preprocessing_manifest=manifest,
             dataset="cifar-10", results_dir=run, onnx_execution_mode=provider,
             onnx_num_threads=threads, input_topic=CAMERA_TOPIC, output_topic=RESULT_TOPIC,
             ready_topic="/nn_bot_delivery/ready", trace_output_frames="true",
@@ -171,7 +172,11 @@ def run_replay(
             processes[process] = log
             if role in ("inference", "load"):
                 marker = "[NN_BOT_READY]" if role == "inference" else "READY"
-                wait_for(lambda: marker in log.read_text(), 45, f"{role} readiness", processes)
+                timeout = (
+                    TENSORRT_STARTUP_TIMEOUT_SECONDS
+                    if role == "inference" and provider == "tensorrt" else 45
+                )
+                wait_for(lambda: marker in log.read_text(), timeout, f"{role} readiness", processes)
             if role == "replay":
                 processes.pop(process)
                 if process.wait(timeout=REPLAY_FRAMES / CAMERA_RATE + 45):
@@ -194,8 +199,9 @@ def run_replay(
 def compare(runs):
     report = compare_selectors(runs, CALIBRATION, HOLDOUT)
     held_out = [row for row in runs if row["round"] in HOLDOUT]
+    matches = sorted({(row["condition"], row["variant"]) for row in held_out})
     report["all_candidates_on_holdout"] = []
-    for condition, provider in MATCHES:
+    for condition, provider in matches:
         rows = [r for r in held_out if r["condition"] == condition and r["variant"] == provider]
         report["all_candidates_on_holdout"].append({
             "variant": provider,
@@ -213,6 +219,36 @@ def compare(runs):
     return report
 
 
+def inference_environments(parser, providers, overrides):
+    interpreters = dict.fromkeys(providers, sys.executable)
+    configured = set()
+    for provider, python in overrides:
+        if provider not in interpreters or provider in configured:
+            parser.error(f"--provider-python expects one interpreter per selected backend: {provider}")
+        # A venv may use a symlink to system Python. Retain the venv path.
+        interpreters[provider] = str(Path(python).expanduser().absolute())
+        configured.add(provider)
+
+    environments = {}
+    for provider, python in interpreters.items():
+        if provider in configured:
+            try:
+                version, available = json.loads(subprocess.check_output(
+                    [python, "-c", "import json, onnxruntime as ort; "
+                     "print(json.dumps([ort.__version__, ort.get_available_providers()]))"],
+                    text=True, timeout=15,
+                ))
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                parser.error(f"Could not inspect ONNX Runtime for {provider} in {python}: {error}")
+        else:
+            version, available = ort.__version__, ort.get_available_providers()
+        expected = ONNX_PROVIDER_BY_MODE[provider]
+        if expected not in available:
+            parser.error(f"{provider} requires {expected}. Available providers: {', '.join(available)}")
+        environments[provider] = {"python": python, "onnxruntime_version": version}
+    return environments
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--video", type=Path, required=True)
@@ -222,11 +258,20 @@ def main():
         "--output", type=Path, required=True, help="New directory for the run reports and traces",
     )
     parser.add_argument("--threads", type=int, default=4)
+    parser.add_argument(
+        "--providers", nargs=2, choices=tuple(ONNX_PROVIDER_BY_MODE),
+        default=DEFAULT_PROVIDERS, help="Two strict backends to compare (default: cpu cuda)",
+    )
+    parser.add_argument(
+        "--provider-python", nargs=2, action="append", default=[], metavar=("BACKEND", "PYTHON"),
+        help="Run a backend's inference node with the Python executable from its virtual environment",
+    )
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("--threads must be positive")
-    if "CUDAExecutionProvider" not in ort.get_available_providers():
-        parser.error("Use a CUDA-enabled ONNX Runtime for both CPU and CUDA trials")
+    if args.providers[0] == args.providers[1]:
+        parser.error("--providers requires two different backends")
+    environments = inference_environments(parser, args.providers, args.provider_python)
     video, model, root = args.video.resolve(), args.model.resolve(), args.output.resolve()
     _, manifest = model_preprocessing(model, args.preprocessing_manifest)
     if manifest is None:
@@ -238,15 +283,21 @@ def main():
     ros_domain = os.environ.get("ROS_DOMAIN_ID")
     if ros_domain is None:
         parser.error("Set ROS_DOMAIN_ID to an unused local domain")
+    matches = tuple((condition, provider) for condition in CONDITIONS for provider in args.providers)
     schedule = [
         (round_number, condition, provider)
         for round_number in (*CALIBRATION, *HOLDOUT)
-        for condition, provider in (MATCHES if round_number % 2 else reversed(MATCHES))
+        for condition, provider in (matches if round_number % 2 else reversed(matches))
     ]
-    gpu = subprocess.run(
-        ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
-        text=True, capture_output=True, check=True,
-    ).stdout.strip()
+    gpu = None
+    if {"cuda", "tensorrt"}.intersection(args.providers):
+        try:
+            gpu = subprocess.run(
+                ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
+                text=True, capture_output=True, check=True, timeout=10,
+            ).stdout.strip()
+        except (OSError, subprocess.SubprocessError):
+            pass
     write_json(root / "protocol.json", {
         "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "command": sys.argv,
@@ -254,7 +305,7 @@ def main():
         "video": fingerprint(video),
         "code": {
             name: fingerprint(Path(__file__).with_name(name))
-            for name in ("inference.py", "port.py", "replay_benchmark.py", "replay_worker.py")
+            for name in ("inference.py", "port.py", "replay_benchmark.py", "replay_worker.py", "runtime.py")
         },
         "platform": platform.platform(),
         "gpu_driver": gpu,
@@ -262,6 +313,8 @@ def main():
         "ros_domain_id": ros_domain,
         "onnxruntime_version": ort.__version__,
         "opencv_version": cv2.__version__,
+        "providers": args.providers,
+        "inference_environments": environments,
         "onnx_threads": args.threads,
         "rate_hz": CAMERA_RATE, "deadline_ms": DEADLINE_MS,
         "warmup_inferences": WARMUP_INFERENCES,
@@ -272,7 +325,10 @@ def main():
     })
     runs = []
     for round_number, condition, provider in schedule:
-        runs.append(run_replay(root, video, model, manifest, round_number, condition, provider, args.threads))
+        runs.append(run_replay(
+            root, video, model, manifest, round_number, condition, provider, args.threads,
+            inference_python=environments[provider]["python"],
+        ))
         sleep(1)
     write_json(root / "comparison.json", compare(runs))
 

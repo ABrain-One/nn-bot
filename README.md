@@ -4,14 +4,14 @@ NN-Bot runs and benchmarks ONNX vision models in ROS 2. It preprocesses
 images from a camera topic, runs the model with ONNX Runtime, and publishes
 the model's first output on a result topic.
 
-Benchmark reports break down inference and ROS processing time for CPU and
-CUDA runs. Frame traces track each image through to the results subscriber
-and count lost frames and deadline misses. [Benchmark report guide](#read-a-benchmark-report)
+Benchmark reports break down inference and ROS processing time. Frame traces
+track each image through to the results subscriber and count lost frames and
+deadline misses. [Benchmark report guide](#read-a-benchmark-report)
 
 Use an existing ONNX file or export a trained NN-Dataset model with its
 preprocessing settings and check the export against PyTorch. Benchmarks can
-use live or synthetic camera input. The ROS 2 demo runs directly on Linux
-and in Docker, with CPU or NVIDIA CUDA inference.
+use live or synthetic camera input. The ROS 2 demo supports ONNX Runtime CPU,
+OpenVINO on CPU, and CUDA or TensorRT on NVIDIA GPUs.
 
 [Native Linux demo](#run-the-demo-directly-on-linux) ·
 [Docker demo](#run-the-demo-in-docker) ·
@@ -86,6 +86,30 @@ disables CPU fallback for graph placement. Check `onnxruntime_provider` for
 preprocessing run on the CPU. Inference timing measures the host-side ONNX
 Runtime call.
 
+#### Run the demo with TensorRT
+
+On a Linux x86-64 host, use the same NVIDIA Container Toolkit setup and
+AirNet files as the CUDA demo. The TensorRT target pins ONNX Runtime 1.23.2,
+TensorRT 10.9.0.34, and CUDA 12.8 runtime libraries.
+[ONNX Runtime TensorRT provider](https://onnxruntime.ai/docs/execution-providers/TensorRT-ExecutionProvider.html) ·
+[TensorRT 10.9 compatibility](https://docs.nvidia.com/deeplearning/tensorrt/10.x.x/getting-started/release-notes-10/10.9.0.html)
+
+```bash
+docker build --target tensorrt -t nn-bot:humble-demo-tensorrt .
+mkdir -p nn-bot-results/tensorrt
+docker run --rm --init --runtime=nvidia --gpus all --network none \
+    --user "$(id -u):$(id -g)" \
+    --mount "type=bind,src=$PWD/_work/onnx/cifar-10,dst=/models,readonly" \
+    --mount "type=bind,src=$PWD/nn-bot-results/tensorrt,dst=/results" \
+    nn-bot:humble-demo-tensorrt
+```
+
+The demo selects `tensorrt` at default precision and requires TensorRT to
+run the inference graph. A model that needs CPU or CUDA graph fallback fails
+in this mode. TensorRT may build an engine at startup or on the first input.
+Check for `TensorrtExecutionProvider` in the report's
+`onnxruntime_provider` field. The demo reports latency after warm-up.
+
 #### Where Docker sits
 
 Docker Engine starts the ROS 2 processes inside the container. The image
@@ -147,6 +171,40 @@ xargs -r -a requirements-vm-apt.txt sudo apt install
 
 In the guest, follow the ROS and Python setup below. [Ubuntu virtualization guide](https://ubuntu.com/server/docs/how-to/virtualisation/libvirt/)
 
+#### Check an Ubuntu 22.04 guest with QEMU TCG
+
+Download the Ubuntu 22.04.5 server AMD64 ISO and its `SHA256SUMS` file. On the
+workstation, verify the ISO and create a fresh disk for the first boot. The
+command selects QEMU's TCG software CPU emulator. [Ubuntu installation images](https://releases.ubuntu.com/22.04/) · [QEMU invocation](https://www.qemu.org/docs/master/system/invocation.html)
+
+```bash
+sha256sum --ignore-missing --check SHA256SUMS
+qemu-img create -f qcow2 nn-bot-humble.qcow2 40G
+qemu-system-x86_64 -accel tcg -cpu max -smp 4 -m 8192 \
+    -drive file=nn-bot-humble.qcow2,if=virtio,format=qcow2 \
+    -cdrom ubuntu-22.04.5-live-server-amd64.iso -boot once=d \
+    -nic user,model=virtio-net-pci
+```
+
+Install Ubuntu onto the virtual disk. On subsequent cold boots, use the same
+QEMU command without the `-cdrom` and `-boot once=d` options. In the guest,
+confirm `uname -m` reports `x86_64`, install ROS 2 Humble, and run the
+[OpenVINO demo](#openvino-setup) with the model and manifest copied into the
+guest. Verify that the report names `OpenVINOExecutionProvider` and the
+subscriber trace contains results. Save the report, traces, QEMU version,
+guest CPU flags from `lscpu`, and the QEMU command.
+
+Use TCG runs to check installation, inference, and ROS delivery in an
+emulated x86-64 environment. QEMU added AVX and AVX2 to x86 TCG in 7.2.
+OpenVINO 2026's CPU runtime requires AVX2, so the pinned 2025.3 runtime
+also serves older TCG setups. [QEMU 7.2 release](https://www.qemu.org/2022/12/14/qemu-7-2-0/) · [OpenVINO release notes](https://docs.openvino.ai/2025/about-openvino/release-notes-openvino.html)
+
+On an x86-64 Linux host with access to
+`/dev/kvm`, `-accel kvm -cpu host` runs the guest with hardware
+virtualization. Report those measurements as VM results and use native
+measurements on the target machine for performance conclusions.
+[QEMU CPU models for KVM](https://www.qemu.org/docs/master/system/i386/cpu.html)
+
 ### Set up ROS and Python
 
 These commands assume Ubuntu 22.04, ROS 2 Humble, and the system Python 3.10.
@@ -206,6 +264,23 @@ To verify CUDA initializes with your model, run in `cuda` mode and check
 your JetPack and CUDA versions. Package installs can use
 `pip install '.[cpu]'` or `pip install '.[gpu]'` in separate environments.
 
+### TensorRT setup
+
+On a Linux x86-64 host with an NVIDIA driver that supports CUDA 12.8, create
+a separate environment for the pinned TensorRT dependencies. Add the
+TensorRT wheel's library directory to the loader path in each shell that
+runs NN-Bot with TensorRT.
+
+```bash
+source /opt/ros/humble/setup.bash
+python3 -m venv --system-site-packages _work/venv-tensorrt
+source _work/venv-tensorrt/bin/activate
+python -m pip install -r <(sed '/^onnxruntime>=/d' requirements.txt) \
+    -r requirements-tensorrt.txt
+trt_libs="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib") + "/tensorrt_libs")')"
+export LD_LIBRARY_PATH="$trt_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+```
+
 ### Run the demo directly on Linux
 
 Activate the [CPU environment](#set-up-ros-and-python) or the
@@ -221,6 +296,65 @@ python -m ab.bot.demo --model "$PWD/_work/onnx/cifar-10/AirNet.onnx" \
 For the NVIDIA run, use `--onnx-provider cuda` and a separate results directory
 such as `nn-bot-results/native-cuda`. Both runs start the synthetic camera and
 diagnostic subscriber and save the same report files as the Docker demo.
+
+For TensorRT, activate the [TensorRT environment](#tensorrt-setup) and run
+the same demo with `--onnx-provider tensorrt` and
+`--results-dir "$PWD/nn-bot-results/native-tensorrt"`.
+
+### OpenVINO setup
+
+For Ubuntu 22.04 x86-64 with Humble's Python 3.10, use a separate virtual
+environment with NumPy 1.x and the pinned legacy `onnxruntime-openvino` wheel.
+Version 1.23.0 has a CPython 3.10 build and bundles the OpenVINO 2025.3
+runtime. ONNX Runtime upstream recommends its standalone plugin for new
+integrations. [Python 3.10 wheel](https://pypi.org/project/onnxruntime-openvino/1.23.0/#files) · [ONNX Runtime OpenVINO documentation](https://onnxruntime.ai/docs/execution-providers/OpenVINO-ExecutionProvider.html)
+
+With the system ROS dependencies from [Set up ROS and Python](#set-up-ros-and-python),
+run from the repository root in Bash.
+
+```bash
+source /opt/ros/humble/setup.bash
+python3 -m venv --system-site-packages _work/venv-openvino
+source _work/venv-openvino/bin/activate
+python -m pip install -r <(sed '/^onnxruntime>=/d' requirements.txt) \
+    -r requirements-openvino.txt
+python -c 'import numpy, onnxruntime as ort; print(numpy.__version__, ort.__version__, ort.get_available_providers())'
+```
+
+Check that the provider list includes `OpenVINOExecutionProvider`. With
+`AirNet.onnx` and `AirNet.preprocess.json` in the same model directory, run the
+synthetic demo.
+
+```bash
+python -m ab.bot.demo --model "$PWD/_work/onnx/cifar-10/AirNet.onnx" \
+    --onnx-provider openvino --results-dir "$PWD/nn-bot-results/openvino"
+```
+
+For an existing ROS image topic, select the same backend on the inference
+node with `onnx_execution_mode:=openvino`.
+
+```bash
+python -m ab.bot.port --ros-args \
+    -p model_path:="$PWD/_work/onnx/cifar-10/AirNet.onnx" \
+    -p dataset:=cifar-10 -p input_topic:=/camera/image_raw \
+    -p onnx_execution_mode:=openvino
+```
+
+OpenVINO mode uses the OpenVINO CPU device and disables ONNX Runtime CPU
+fallback for graph placement. Check `onnxruntime_provider` in the run report
+to confirm the provider used for the model.
+
+For a [paired replay comparison](#compare-cpu-and-cuda-delivery-under-load),
+run both providers in this environment. Set `VIDEO` to a recording with at
+least 480 frames and adjust the CPU list to match the workstation.
+
+```bash
+export ROS_DOMAIN_ID=121 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+taskset -c 0-3 python -m ab.bot.replay_benchmark \
+    --video "$VIDEO" --model _work/onnx/cifar-10/AirNet.onnx \
+    --providers cpu openvino --threads 4 \
+    --output nn-bot-results/delivery-cpu-openvino
+```
 
 ### NN-Dataset setup
 
@@ -279,8 +413,9 @@ python -m ab.bot.port --ros-args \
     -p onnx_execution_mode:=cpu
 ```
 
-Use `onnx_execution_mode:=cuda` in the GPU environment. Set the publish rate
-in the camera driver. If it is 30 Hz, pass `-p camera_rate_hz:=30.0` to enable
+Use `onnx_execution_mode:=cuda` in the CUDA environment or
+`onnx_execution_mode:=tensorrt` in the TensorRT environment. Set the publish
+rate in the camera driver. If it is 30 Hz, pass `-p camera_rate_hz:=30.0` to enable
 rate and timestamp-gap checks. Look for a `std_msgs/Float32MultiArray` on
 `/nn_bot/output`.
 
@@ -485,6 +620,9 @@ replay, and with `onnx_execution_mode` in the ROS inference node. `auto` tries
 CUDA first and allows CPU fallback. `cpu` selects only the CPU provider.
 `cuda` requires CUDA and disables CPU execution-provider fallback for graph
 placement. ONNX Runtime can still list CPU as a registered provider.
+`tensorrt` requires TensorRT for graph execution and disables CPU and CUDA
+fallback. `openvino` requires the OpenVINO CPU backend.
+[TensorRT setup](#tensorrt-setup) · [OpenVINO setup](#openvino-setup)
 
 In a MobileNetV3 benchmark with the synthetic camera set to 30 Hz, ONNX
 Runtime p99 was 13.09 ms on CPU and 1.33 ms on CUDA. The first CUDA
@@ -799,8 +937,25 @@ taskset -c 0-3 python -m ab.bot.replay_benchmark \
     --threads 4 --output nn-bot-results/delivery-under-load
 ```
 
-Each round runs four trials. CPU and strict CUDA each get a trial with the
-OpenCV tracker on the image topic and a trial without it. Even rounds reverse
+To compare CUDA with TensorRT, activate the TensorRT environment, pass
+`--providers cuda tensorrt`, and choose a new output directory.
+[TensorRT setup](#tensorrt-setup)
+
+To compare OpenVINO with TensorRT, set up both environments and activate
+TensorRT. Give the replay tool the OpenVINO environment's Python executable
+so each inference node loads its own ONNX Runtime build.
+[TensorRT setup](#tensorrt-setup) · [OpenVINO setup](#openvino-setup)
+
+```bash
+taskset -c 0-3 python -m ab.bot.replay_benchmark \
+    --video "$VIDEO" --model _work/onnx/cifar-10/AirNet.onnx \
+    --providers openvino tensorrt \
+    --provider-python openvino "$PWD/_work/venv-openvino/bin/python" \
+    --threads 4 --output nn-bot-results/delivery-openvino-tensorrt
+```
+
+Each round runs four trials. Each backend gets a trial with the OpenCV
+tracker on the image topic and a trial without it. Even rounds reverse
 the order. Each trial plays the same video at 30 Hz and checks frames 61–300
 against a 33 ms deadline. The timer starts at the image stamp, set just before
 publication. The tracker adds perception load on the workstation. Use the

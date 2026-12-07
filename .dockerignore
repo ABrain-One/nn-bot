@@ -2,6 +2,7 @@
 !Dockerfile
 !requirements.txt
 !requirements-gpu.txt
+!requirements-tensorrt.txt
 !ab/
 !ab/__init__.py
 !ab/bot/

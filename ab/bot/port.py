@@ -27,6 +27,8 @@ from ab.bot.runtime import (
     CAMERA_DATA_TIMEOUT_EXIT_CODE,
     CpuTelemetryMonitor,
     DROPPED_FRAME_TOLERANCE_FRACTION,
+    ONNX_PROVIDER_BY_MODE,
+    ONNX_PROVIDER_STATUS_BY_MODE,
     assess_gpu_load,
     device_name,
     dropped_frame_fraction,
@@ -792,12 +794,10 @@ class InferenceNode(Node):
         performance_quality_errors = list(dict.fromkeys(performance_quality_errors))
         performance_measurement_valid = not performance_quality_errors
         active_providers = self.engine.session.get_providers()
-        if self.onnx_execution_mode == "cuda":
-            provider_status = "strict CUDA execution; CPU EP fallback disabled"
-        elif self.onnx_execution_mode == "cpu":
-            provider_status = "strict CPU-only session"
-        else:
-            provider_status = "active session providers; per-node execution provider not measured"
+        provider_status = ONNX_PROVIDER_STATUS_BY_MODE.get(
+            self.onnx_execution_mode,
+            "active session providers; per-node execution provider not measured",
+        )
         onnxruntime_profile = None
         if self.enable_onnx_profiling:
             profile_path = self.engine.session.end_profiling()
@@ -905,13 +905,14 @@ class InferenceNode(Node):
             "runtime": "ONNX Runtime",
             "onnxruntime_provider": (
                 self.onnx_requested_providers[0]
-                if self.onnx_execution_mode in {"cpu", "cuda"}
+                if self.onnx_execution_mode in ONNX_PROVIDER_BY_MODE
                 or len(active_providers) == 1
                 else None
             ),
             "onnxruntime_execution_mode": self.onnx_execution_mode,
             "onnxruntime_requested_providers": self.onnx_requested_providers,
             "onnxruntime_active_providers": active_providers,
+            "onnxruntime_provider_options": self.engine.session.get_provider_options(),
             "onnxruntime_provider_status": provider_status,
             "onnxruntime_profiling_enabled": self.enable_onnx_profiling,
             "onnxruntime_profile": onnxruntime_profile,

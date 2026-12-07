@@ -1,0 +1,12 @@
+--extra-index-url https://pypi.nvidia.com
+--only-binary tensorrt-cu12-libs
+
+onnxruntime-gpu[cuda,cudnn]==1.23.2
+tensorrt-cu12-libs==10.9.0.34
+nvidia-cublas-cu12==12.8.4.1
+nvidia-cuda-nvrtc-cu12==12.8.93
+nvidia-cuda-runtime-cu12==12.8.90
+nvidia-cudnn-cu12==9.10.2.21
+nvidia-cufft-cu12==11.3.3.83
+nvidia-curand-cu12==10.3.9.90
+nvidia-nvjitlink-cu12==12.8.93

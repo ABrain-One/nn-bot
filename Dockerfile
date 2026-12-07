@@ -23,6 +23,18 @@ COPY ab/__init__.py ./ab/
 COPY ab/bot ./ab/bot/
 CMD ["python", "-m", "ab.bot.demo", "--model", "/models/AirNet.onnx", "--results-dir", "/results", "--onnx-provider", "cuda"]
 
+FROM demo-base AS tensorrt
+COPY requirements-tensorrt.txt ./
+RUN sed '/^onnxruntime>=/d' requirements.txt > requirements-shared.txt \
+    && python -m pip install --no-cache-dir -r requirements-shared.txt -r requirements-tensorrt.txt \
+    && python -c "import sysconfig; print(sysconfig.get_path('purelib') + '/tensorrt_libs')" \
+        > /etc/ld.so.conf.d/tensorrt.conf \
+    && ldconfig
+
+COPY ab/__init__.py ./ab/
+COPY ab/bot ./ab/bot/
+CMD ["python", "-m", "ab.bot.demo", "--model", "/models/AirNet.onnx", "--results-dir", "/results", "--onnx-provider", "tensorrt"]
+
 FROM demo-base AS cpu
 RUN python -m pip install --no-cache-dir -r requirements.txt
 

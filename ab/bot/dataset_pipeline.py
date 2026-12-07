@@ -27,7 +27,11 @@ import numpy as np
 
 from ab.bot.runtime import (
     CAMERA_DATA_TIMEOUT_EXIT_CODE,
+    ONNX_EXECUTION_MODES,
+    ONNX_PROVIDER_BY_MODE,
+    ONNX_PROVIDER_STATUS_BY_MODE,
     PREPROCESSING_MANIFEST_VERSION,
+    TENSORRT_STARTUP_TIMEOUT_SECONDS,
     assess_gpu_load,
     dropped_frames_within_tolerance,
     get_cpu_affinity,
@@ -831,21 +835,14 @@ def _merge_profile(model_name, args, profile, *, cache_key=None, record=None):
         record["benchmark_cache_key"] = cache_key
     analytics = record.setdefault("device_analytics", {})
     ort_version = analytics.get("onnxruntime_version")
-    ort_providers = analytics.get("providers")
+    ort_providers = analytics.get("providers", record.get("onnxruntime_active_providers"))
     ort_timestamp = analytics.get("timestamp")
     ort_providers = list(ort_providers or [])
     execution_mode = record.get("onnxruntime_execution_mode", "auto")
-    expected_provider = {
-        "cpu": "CPUExecutionProvider",
-        "cuda": "CUDAExecutionProvider",
-    }.get(execution_mode)
-    if expected_provider and expected_provider in ort_providers:
+    expected_provider = ONNX_PROVIDER_BY_MODE.get(execution_mode)
+    if expected_provider and ort_providers[:1] == [expected_provider]:
         ort_provider = expected_provider
-        provider_status = (
-            "strict CUDA execution; CPU EP fallback disabled"
-            if execution_mode == "cuda"
-            else "strict CPU-only session"
-        )
+        provider_status = ONNX_PROVIDER_STATUS_BY_MODE[execution_mode]
     else:
         ort_provider = ort_providers[0] if len(ort_providers) == 1 else None
         provider_status = (
@@ -1167,8 +1164,11 @@ def _run_model(model_path, model_name, args, inference_parameters, run_report):
         # before starting the synthetic camera.
         inference_process = subprocess.Popen(command)
         if args.emulate_camera and args.measurement_mode == "frame":
+            startup_timeout = (
+                TENSORRT_STARTUP_TIMEOUT_SECONDS if args.onnx_provider == "tensorrt" else 30.0
+            )
             readiness_error = _wait_for_inference_readiness(
-                inference_process, args.ready_topic, min(30.0, args.model_timeout)
+                inference_process, args.ready_topic, min(startup_timeout, args.model_timeout)
             )
             if readiness_error is not None:
                 return readiness_error
@@ -1277,12 +1277,9 @@ def parser():
     )
     ap.add_argument(
         "--onnx-provider",
-        choices=("auto", "cpu", "cuda"),
+        choices=ONNX_EXECUTION_MODES,
         default="auto",
-        help=(
-            "Use the configured providers in auto mode. Use only CPU in cpu mode. "
-            "Require CUDA and disable CPU fallback in cuda mode."
-        ),
+        help="Use auto to try CUDA then CPU, or select a specific backend with no fallback",
     )
     ap.add_argument("--onnx-dir", type=Path, default=Path("_work/onnx"))
     ap.add_argument("--results-dir", type=Path, default=Path("stats"))

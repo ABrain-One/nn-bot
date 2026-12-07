@@ -29,17 +29,19 @@ from ab.bot.runtime import (
 
 
 class RuntimeTests(unittest.TestCase):
-    def test_resolves_strict_onnx_cpu_and_cuda_provider_modes(self):
-        available = ["CUDAExecutionProvider", "CPUExecutionProvider"]
-
-        self.assertEqual(
-            resolve_onnx_providers("cpu", available),
-            ["CPUExecutionProvider"],
-        )
-        self.assertEqual(
-            resolve_onnx_providers("cuda", available),
-            ["CUDAExecutionProvider"],
-        )
+    def test_resolves_strict_onnx_provider_modes(self):
+        explicit_providers = {
+            "cpu": "CPUExecutionProvider",
+            "cuda": "CUDAExecutionProvider",
+            "tensorrt": "TensorrtExecutionProvider",
+            "openvino": "OpenVINOExecutionProvider",
+        }
+        for mode, provider in explicit_providers.items():
+            with self.subTest(mode=mode):
+                self.assertEqual(
+                    resolve_onnx_providers(mode, explicit_providers.values()),
+                    [provider],
+                )
 
     def test_onnx_provider_mode_fails_when_requested_device_is_unavailable(self):
         with self.assertRaisesRegex(RuntimeError, "CUDAExecutionProvider is unavailable"):

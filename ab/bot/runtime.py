@@ -17,15 +17,26 @@ import numpy as np
 CAMERA_DATA_TIMEOUT_EXIT_CODE = 75
 PREPROCESSING_MANIFEST_VERSION = 1
 DROPPED_FRAME_TOLERANCE_FRACTION = 0.005
+TENSORRT_STARTUP_TIMEOUT_SECONDS = 120.0
+ONNX_PROVIDER_BY_MODE = {
+    "cpu": "CPUExecutionProvider",
+    "cuda": "CUDAExecutionProvider",
+    "tensorrt": "TensorrtExecutionProvider",
+    "openvino": "OpenVINOExecutionProvider",
+}
+ONNX_EXECUTION_MODES = ("auto", *ONNX_PROVIDER_BY_MODE)
+ONNX_PROVIDER_STATUS_BY_MODE = {
+    "cpu": "strict CPU-only session",
+    "cuda": "strict CUDA execution; CPU EP fallback disabled",
+    "tensorrt": "strict TensorRT execution; CPU EP fallback disabled",
+    "openvino": "strict OpenVINO CPU execution; ONNX Runtime CPU EP fallback disabled",
+}
 
 
 def resolve_onnx_providers(mode, available_providers, configured_providers=None):
-    """Choose ONNX Runtime providers for automatic, CPU-only, or CUDA-only runs."""
-    if mode == "cpu":
-        required_provider = "CPUExecutionProvider"
-        requested = [required_provider]
-    elif mode == "cuda":
-        required_provider = "CUDAExecutionProvider"
+    """Choose one explicit backend or keep the configured automatic provider order."""
+    required_provider = ONNX_PROVIDER_BY_MODE.get(mode)
+    if required_provider is not None:
         requested = [required_provider]
     elif mode == "auto":
         requested = list(
@@ -33,9 +44,8 @@ def resolve_onnx_providers(mode, available_providers, configured_providers=None)
             if configured_providers is not None
             else ("CUDAExecutionProvider", "CPUExecutionProvider")
         )
-        required_provider = None
     else:
-        raise ValueError("ONNX execution mode must be 'auto', 'cpu', or 'cuda'")
+        raise ValueError(f"ONNX execution mode must be one of: {', '.join(ONNX_EXECUTION_MODES)}")
 
     available = set(available_providers)
     if required_provider is not None and required_provider not in available:

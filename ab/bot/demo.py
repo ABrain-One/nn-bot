@@ -13,6 +13,7 @@ from tempfile import mkdtemp
 from time import monotonic, sleep
 
 from ab.bot.frame_trace import read_observations, summarize_frames
+from ab.bot.runtime import ONNX_PROVIDER_BY_MODE, TENSORRT_STARTUP_TIMEOUT_SECONDS
 
 
 CAMERA_TOPIC = "/nn_bot_demo/camera"
@@ -22,8 +23,8 @@ DEADLINE_MS = 33.0
 ITERATIONS = 120
 
 
-def ros_command(module, **parameters):
-    command = [sys.executable, "-m", module, "--ros-args"]
+def ros_command(module, *, python=None, **parameters):
+    command = [str(python or sys.executable), "-m", module, "--ros-args"]
     for name, value in parameters.items():
         command.extend(("-p", f"{name}:={value}"))
     return command
@@ -100,9 +101,10 @@ def run_demo(model, dataset, results_dir, *, onnx_provider="cpu"):
             exit_after_benchmark="true",
         )
         inference = start_process(stack, inference_command, inference_log)
+        startup_timeout = TENSORRT_STARTUP_TIMEOUT_SECONDS if onnx_provider == "tensorrt" else 25
         wait_for(
             lambda: "[NN_BOT_READY]" in inference_log.read_text(),
-            25, "the inference node to start", {inference: inference_log},
+            startup_timeout, "the inference node to start", {inference: inference_log},
         )
         subscriber = start_process(stack, [
             sys.executable, "-m", "ab.bot.frame_trace", "listen", RESULT_TOPIC, str(subscriber_trace),
@@ -159,6 +161,7 @@ def run_demo(model, dataset, results_dir, *, onnx_provider="cpu"):
     sample = echo_output[start_message:]
     (run / "sample-message.yaml").write_text(sample)
     print(f"\nSample result from {RESULT_TOPIC}:\n{sample.rstrip()}\n")
+    print(f"ONNX Runtime provider: {record['onnxruntime_provider']}")
     for label, timing in (
         ("ONNX Runtime", record["onnxruntime_latency_ns"]),
         ("Preprocess to publish", record["latency_ns"]),
@@ -177,7 +180,7 @@ def main():
     parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--dataset", default="cifar-10")
     parser.add_argument("--results-dir", required=True, type=Path)
-    parser.add_argument("--onnx-provider", choices=("cpu", "cuda"), default="cpu")
+    parser.add_argument("--onnx-provider", choices=tuple(ONNX_PROVIDER_BY_MODE), default="cpu")
     args = parser.parse_args()
     model = args.model.resolve()
     for path in (model, model.with_suffix(".preprocess.json")):

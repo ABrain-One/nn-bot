@@ -1,5 +1,6 @@
 """ONNX inference and image processing shared by the ROS node and replay CLI."""
 
+import json
 from pathlib import Path
 from time import perf_counter_ns
 
@@ -7,6 +8,7 @@ import numpy as np
 import onnxruntime as ort
 
 from ab.bot.runtime import (
+    ONNX_PROVIDER_BY_MODE,
     load_preprocessing_manifest,
     preprocess_image,
     process_model_output,
@@ -35,7 +37,8 @@ def prepare_onnx_providers(mode, configured_providers=None):
     providers = resolve_onnx_providers(
         mode, ort.get_available_providers(), configured_providers=configured_providers
     )
-    if "CUDAExecutionProvider" in providers and hasattr(ort, "preload_dlls"):
+    gpu_providers = {"CUDAExecutionProvider", "TensorrtExecutionProvider"}
+    if gpu_providers.intersection(providers) and hasattr(ort, "preload_dlls"):
         ort.preload_dlls()
     return providers
 
@@ -70,10 +73,15 @@ class InferenceEngine:
         if profile_prefix is not None:
             session_options.enable_profiling = True
             session_options.profile_file_prefix = str(profile_prefix)
-        if onnx_execution_mode == "cuda":
+        expected_provider = ONNX_PROVIDER_BY_MODE.get(onnx_execution_mode)
+        if expected_provider and expected_provider != "CPUExecutionProvider":
             session_options.add_session_config_entry(
                 "session.disable_cpu_ep_fallback", "1"
             )
+        if onnx_execution_mode == "tensorrt":
+            # NN-Bot runs one image at a time. Fix the export's batch axis so
+            # TensorRT can build the engine before the camera starts sending frames.
+            session_options.add_free_dimension_override_by_name("batch", 1)
         if onnx_num_threads > 0:
             session_options.intra_op_num_threads = onnx_num_threads
             session_options.inter_op_num_threads = 1
@@ -82,7 +90,15 @@ class InferenceEngine:
             "0" if allow_spinning else "1",
         )
         self.cuda_stream = None
-        session_providers = providers
+        session_providers = [expected_provider] if expected_provider else providers
+        if onnx_execution_mode == "openvino":
+            cpu_options = {"INFERENCE_PRECISION_HINT": "f32"}
+            if onnx_num_threads > 0:
+                cpu_options["INFERENCE_NUM_THREADS"] = onnx_num_threads
+            session_providers = [(expected_provider, {
+                "device_type": "CPU",
+                "load_config": json.dumps({"CPU": cpu_options}),
+            })]
         if cuda_io_binding:
             if onnx_execution_mode != "cuda":
                 raise ValueError("cuda_io_binding requires onnx_execution_mode=cuda")
@@ -105,16 +121,12 @@ class InferenceEngine:
             str(model_path), sess_options=session_options, providers=session_providers
         )
         active_providers = self.session.get_providers()
-        expected_provider = {
-            "cpu": "CPUExecutionProvider",
-            "cuda": "CUDAExecutionProvider",
-        }.get(onnx_execution_mode)
-        if expected_provider and expected_provider not in active_providers:
+        if expected_provider and active_providers[:1] != [expected_provider]:
             raise RuntimeError(
                 f"Strict ONNX {onnx_execution_mode.upper()} mode requested "
                 f"{expected_provider}, but the session activated {active_providers}"
             )
-        if onnx_execution_mode == "cuda":
+        if expected_provider and expected_provider != "CPUExecutionProvider":
             self.session.disable_fallback()
         self.model_input = self.session.get_inputs()[0]
         self.cuda_device_input = None

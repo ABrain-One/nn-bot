@@ -1,3 +1,4 @@
 qemu-system-x86
+qemu-utils
 libvirt-daemon-system
 virtinst
