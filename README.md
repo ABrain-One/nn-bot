@@ -32,6 +32,10 @@ The run passed the node's performance checks. The report lists model
 correctness as pending. The demo saves subscriber timing separately in
 `camera-to-subscriber.json`. Physical-robot operation remains unverified.
 
+The OpenVINO and TensorRT backends also completed a 24-trial AirNet replay.
+With the tracker running, TensorRT had lower inference p99 and OpenVINO had
+fewer subscriber deadline misses. [OpenVINO and TensorRT results](stats/AirNet/openvino-tensorrt-delivery/README.md)
+
 ## Setup
 
 ### Run the demo in Docker

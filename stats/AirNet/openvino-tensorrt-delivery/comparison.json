@@ -1,0 +1,184 @@
+{
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "lowest_host_p99": {
+    "variant": "tensorrt",
+    "threads": 4,
+    "calibration": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 3,
+      "missing": 3,
+      "late": 0,
+      "miss_rate": 0.0020833333333333333,
+      "median_host_p99_ms": 0.4487946399999998,
+      "median_consumer_p99_ms": 5.27842469
+    },
+    "holdout": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 5,
+      "missing": 5,
+      "late": 0,
+      "miss_rate": 0.003472222222222222,
+      "median_host_p99_ms": 0.43930471499999996,
+      "median_consumer_p99_ms": 5.23113403
+    },
+    "holdout_by_condition": {
+      "idle": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 0,
+        "missing": 0,
+        "late": 0,
+        "miss_rate": 0.0,
+        "median_host_p99_ms": 0.4371089899999999,
+        "median_consumer_p99_ms": 3.93531821
+      },
+      "tracking": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 5,
+        "missing": 5,
+        "late": 0,
+        "miss_rate": 0.006944444444444444,
+        "median_host_p99_ms": 0.4464724,
+        "median_consumer_p99_ms": 6.672554819999999
+      }
+    }
+  },
+  "fewest_deadline_misses": {
+    "variant": "tensorrt",
+    "threads": 4,
+    "calibration": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 3,
+      "missing": 3,
+      "late": 0,
+      "miss_rate": 0.0020833333333333333,
+      "median_host_p99_ms": 0.4487946399999998,
+      "median_consumer_p99_ms": 5.27842469
+    },
+    "holdout": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 5,
+      "missing": 5,
+      "late": 0,
+      "miss_rate": 0.003472222222222222,
+      "median_host_p99_ms": 0.43930471499999996,
+      "median_consumer_p99_ms": 5.23113403
+    },
+    "holdout_by_condition": {
+      "idle": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 0,
+        "missing": 0,
+        "late": 0,
+        "miss_rate": 0.0,
+        "median_host_p99_ms": 0.4371089899999999,
+        "median_consumer_p99_ms": 3.93531821
+      },
+      "tracking": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 5,
+        "missing": 5,
+        "late": 0,
+        "miss_rate": 0.006944444444444444,
+        "median_host_p99_ms": 0.4464724,
+        "median_consumer_p99_ms": 6.672554819999999
+      }
+    }
+  },
+  "calibration_candidates": [
+    {
+      "variant": "openvino",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 10,
+      "missing": 10,
+      "late": 0,
+      "miss_rate": 0.006944444444444444,
+      "median_host_p99_ms": 8.896521439999997,
+      "median_consumer_p99_ms": 12.328021784999997
+    },
+    {
+      "variant": "tensorrt",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 3,
+      "missing": 3,
+      "late": 0,
+      "miss_rate": 0.0020833333333333333,
+      "median_host_p99_ms": 0.4487946399999998,
+      "median_consumer_p99_ms": 5.27842469
+    }
+  ],
+  "all_candidates_on_holdout": [
+    {
+      "variant": "openvino",
+      "condition": "idle",
+      "runs": 3,
+      "frames": 720,
+      "missing": 5,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 5,
+      "median_host_p99_ms": 6.92838829,
+      "median_consumer_p99_ms": 10.30726289,
+      "max_consumer_ms": 24.685559
+    },
+    {
+      "variant": "tensorrt",
+      "condition": "idle",
+      "runs": 3,
+      "frames": 720,
+      "missing": 0,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 0,
+      "median_host_p99_ms": 0.4371089899999999,
+      "median_consumer_p99_ms": 3.93531821,
+      "max_consumer_ms": 4.030851
+    },
+    {
+      "variant": "openvino",
+      "condition": "tracking",
+      "runs": 3,
+      "frames": 720,
+      "missing": 1,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 1,
+      "median_host_p99_ms": 10.49987722,
+      "median_consumer_p99_ms": 14.32489918,
+      "max_consumer_ms": 17.016074
+    },
+    {
+      "variant": "tensorrt",
+      "condition": "tracking",
+      "runs": 3,
+      "frames": 720,
+      "missing": 5,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 5,
+      "median_host_p99_ms": 0.4464724,
+      "median_consumer_p99_ms": 6.672554819999999,
+      "max_consumer_ms": 7.186748
+    }
+  ]
+}
