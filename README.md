@@ -38,6 +38,40 @@ fewer subscriber deadline misses. [OpenVINO and TensorRT results](stats/AirNet/o
 
 ## Setup
 
+### Demo checklist for OpenVINO and TensorRT
+
+From the repository root in Bash, set up [ROS 2 Humble](#set-up-ros-and-python)
+and the [OpenVINO](#openvino-setup) and [TensorRT](#tensorrt-setup) environments.
+Put `AirNet.onnx` and `AirNet.preprocess.json` in `_work/onnx/cifar-10/`.
+Run the two native smoke tests in separate subshells.
+
+```bash
+source /opt/ros/humble/setup.bash
+MODEL="$PWD/_work/onnx/cifar-10/AirNet.onnx"
+(
+    source _work/venv-openvino/bin/activate
+    python -m ab.bot.demo --model "$MODEL" --onnx-provider openvino \
+        --results-dir "$PWD/nn-bot-results/openvino"
+)
+(
+    source _work/venv-tensorrt/bin/activate
+    trt_libs="$(python -c 'import sysconfig; print(sysconfig.get_path("purelib") + "/tensorrt_libs")')"
+    export LD_LIBRARY_PATH="$trt_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    nvidia-smi
+    python -m ab.bot.demo --model "$MODEL" --onnx-provider tensorrt \
+        --results-dir "$PWD/nn-bot-results/native-tensorrt"
+)
+```
+
+Check the `ONNX Runtime provider` line and the 33 ms subscriber miss count
+printed by each demo. For the full comparison, follow the
+[paired replay commands](#compare-cpu-and-cuda-delivery-under-load) and set
+`VIDEO` to a recording with at least 480 decodable frames. The archived run
+used `vtest.avi`, identified in its [protocol](stats/AirNet/openvino-tensorrt-delivery/protocol.json).
+The [TensorRT Docker commands](#run-the-demo-with-tensorrt) and
+[QEMU guest commands](#check-an-ubuntu-2204-guest-with-qemu-tcg) cover the
+other deployment paths.
+
 ### Run the demo in Docker
 
 The Docker demo runs a synthetic 30 Hz camera, AirNet inference on CPU, and
@@ -946,11 +980,13 @@ To compare CUDA with TensorRT, activate the TensorRT environment, pass
 [TensorRT setup](#tensorrt-setup)
 
 To compare OpenVINO with TensorRT, set up both environments and activate
-TensorRT. Give the replay tool the OpenVINO environment's Python executable
+TensorRT with the library path from its setup section. Give the replay tool
+the OpenVINO environment's Python executable
 so each inference node loads its own ONNX Runtime build.
 [TensorRT setup](#tensorrt-setup) · [OpenVINO setup](#openvino-setup)
 
 ```bash
+export ROS_DOMAIN_ID=121 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
 taskset -c 0-3 python -m ab.bot.replay_benchmark \
     --video "$VIDEO" --model _work/onnx/cifar-10/AirNet.onnx \
     --providers openvino tensorrt \
