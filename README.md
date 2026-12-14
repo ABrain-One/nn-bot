@@ -321,19 +321,30 @@ export LD_LIBRARY_PATH="$trt_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 ### Run the demo directly on Linux
 
-Activate the [CPU environment](#set-up-ros-and-python) or the
-[CUDA environment](#cuda-setup). Place `AirNet.onnx` and
-`AirNet.preprocess.json` together in `_work/onnx/cifar-10/`. The
-[export steps](#run-nn-dataset-models) generate both files.
+Place `AirNet.onnx` and `AirNet.preprocess.json` together in
+`_work/onnx/cifar-10/`. The [export steps](#run-nn-dataset-models) generate both
+files. Run either block below from the repository root in a fresh terminal.
+
+For CPU, use the [CPU environment](#set-up-ros-and-python).
 
 ```bash
+source /opt/ros/humble/setup.bash
+source .venv/bin/activate
 python -m ab.bot.demo --model "$PWD/_work/onnx/cifar-10/AirNet.onnx" \
     --onnx-provider cpu --results-dir "$PWD/nn-bot-results/native-cpu"
 ```
 
-For the NVIDIA run, use `--onnx-provider cuda` and a separate results directory
-such as `nn-bot-results/native-cuda`. Both runs start the synthetic camera and
-diagnostic subscriber and save the same report files as the Docker demo.
+For NVIDIA CUDA, use the [CUDA environment](#cuda-setup).
+
+```bash
+source /opt/ros/humble/setup.bash
+source _work/venv-cuda/bin/activate
+python -m ab.bot.demo --model "$PWD/_work/onnx/cifar-10/AirNet.onnx" \
+    --onnx-provider cuda --results-dir "$PWD/nn-bot-results/native-cuda"
+```
+
+Both runs start the synthetic camera and diagnostic subscriber and save the
+same report files as the Docker demo.
 
 For TensorRT, activate the [TensorRT environment](#tensorrt-setup) and run
 the same demo with `--onnx-provider tensorrt` and
