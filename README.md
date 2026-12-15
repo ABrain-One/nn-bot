@@ -1077,13 +1077,11 @@ arguments to require the inhibitor.
 ## Tests
 
 Source ROS and activate the CPU virtual environment before running pytest.
-The suite needs `image_tools` for the camera-emulator command check and
-`onnx` for generated test models. Install the optional
+The suite needs `onnx` for generated test models. Install the optional
 [NN-Dataset dependencies](#nn-dataset-setup) to cover the PyTorch export and
 NN-Dataset preprocessing checks. `-rs` reports skipped tests.
 
 ```bash
-sudo apt install ros-humble-image-tools
 python -m pip install pytest onnx
 PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs tests
 ```

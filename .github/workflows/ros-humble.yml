@@ -20,9 +20,18 @@ jobs:
 
       - name: Install test dependencies
         run: |
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            python3-venv ros-humble-cv-bridge ros-humble-image-tools
+          # Refresh the indexes before retrying an install from the Ubuntu mirrors.
+          for attempt in 1 2 3; do
+            if apt-get -o APT::Update::Error-Mode=any -o Acquire::http::No-Cache=true update &&
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                python3-venv ros-humble-cv-bridge; then
+              break
+            fi
+            if (( attempt == 3 )); then
+              exit 1
+            fi
+            sleep 5
+          done
           python3 -m venv --system-site-packages /tmp/nn-bot-ci-venv
           /tmp/nn-bot-ci-venv/bin/python -m pip install --no-cache-dir -r requirements.txt onnx pytest
 

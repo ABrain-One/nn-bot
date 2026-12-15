@@ -217,12 +217,18 @@ class DatasetPipelineTests(unittest.TestCase):
 
 		self.assertTrue(args.emulate_camera)
 		self.assertEqual(args.camera_rate_hz, 24.0)
-		from ament_index_python.packages import get_package_prefix
+		with TemporaryDirectory() as prefix:
+			camera_executable = Path(prefix) / "lib" / "image_tools" / "cam2image"
+			camera_executable.parent.mkdir(parents=True)
+			camera_executable.touch()
+			with patch("ament_index_python.packages.get_package_prefix", return_value=prefix) as lookup:
+				command = _camera_emulator_command(args)
+			lookup.assert_called_once_with("image_tools")
 
 		self.assertEqual(
-			_camera_emulator_command(args),
+			command,
 			[
-				str(Path(get_package_prefix("image_tools")) / "lib" / "image_tools" / "cam2image"),
+				str(camera_executable),
 				"--ros-args",
 				"--log-level",
 				"WARN",
