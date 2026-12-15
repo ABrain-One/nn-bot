@@ -43,7 +43,9 @@ def test_replay_report_includes_the_backends_that_ran():
         }
         for round_number in range(1, 7)
         for condition in ("idle", "tracking")
-        for provider, misses, host_p99 in (("openvino", 1, 4), ("tensorrt", 2, 1))
+        for provider, misses, host_p99 in (
+            ("cpu", 3, 5), ("openvino", 1, 4), ("cuda", 2, 2), ("tensorrt", 2, 1),
+        )
     ]
     report = compare(runs)
     assert report["lowest_host_p99"]["variant"] == "tensorrt"
@@ -52,7 +54,8 @@ def test_replay_report_includes_the_backends_that_ran():
         (row["condition"], row["variant"], row["deadline_misses"])
         for row in report["all_candidates_on_holdout"]
     ] == [
-        ("idle", "openvino", 3), ("idle", "tensorrt", 6),
+        ("idle", "cpu", 9), ("idle", "cuda", 6), ("idle", "openvino", 3), ("idle", "tensorrt", 6),
+        ("tracking", "cpu", 9), ("tracking", "cuda", 6),
         ("tracking", "openvino", 3), ("tracking", "tensorrt", 6),
     ]
 

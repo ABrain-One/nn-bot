@@ -28,8 +28,10 @@ RESULT_TOPIC = "/nn_bot_delivery/results"
 CAMERA_RATE = 30.0
 DEADLINE_MS = 33.0
 WARMUP_INFERENCES = 30
+REPORT_PADDING_FRAMES = 10
 FIRST_SCORED_FRAME = 61
 LAST_SCORED_FRAME = 300
+SCORED_FRAME_COUNT = LAST_SCORED_FRAME - FIRST_SCORED_FRAME + 1
 REPLAY_FRAMES = 480
 CALIBRATION = (1, 2, 3)
 HOLDOUT = (4, 5, 6)
@@ -49,11 +51,15 @@ def fingerprint(path):
     return {"path": str(path), "sha256": digest.hexdigest()}
 
 
-def score_run(run, round_number, condition, provider, threads, replay_frames=REPLAY_FRAMES):
+def score_run(
+    run, round_number, condition, provider, threads, replay_frames=REPLAY_FRAMES,
+    *, first_scored_frame=FIRST_SCORED_FRAME,
+):
     source = list(read_observations(run / "source.jsonl"))
     if [row["frame_number"] for row in source] != list(range(1, replay_frames + 1)):
         raise ValueError(f"{run}: source log must contain all {replay_frames} frames in order")
-    window = source[FIRST_SCORED_FRAME - 1:LAST_SCORED_FRAME]
+    offset = first_scored_frame - 1
+    window = source[offset:offset + SCORED_FRAME_COUNT]
     inference = list(read_observations(run / "inference.jsonl"))
     subscriber = list(read_observations(run / "subscriber.jsonl"))
     summary = summarize_frames(
@@ -86,7 +92,8 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
     host_samples = report["onnxruntime_latency_ns"]["samples"]
     if len(host_samples) != len(observed) or not observed:
         raise ValueError(f"{run}: could not match host timings to measured frames")
-    if observed[0]["source_ros_ns"] > min(window_stamps):
+    window_publications = window_stamps & publish_stamps
+    if any(stamp < observed[0]["source_ros_ns"] for stamp in window_publications):
         raise ValueError(f"{run}: warm-up overlapped the scoring window")
     if observed[-1]["source_ros_ns"] <= max(window_stamps):
         raise ValueError(f"{run}: node saved its timing report during the scoring window")
@@ -94,7 +101,7 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
         ns for row, ns in zip(observed, host_samples, strict=True)
         if row["source_ros_ns"] in window_stamps
     ]
-    if len(scored_samples) != len(window_stamps & publish_stamps):
+    if len(scored_samples) != len(window_publications):
         raise ValueError(f"{run}: scored publications and host timings do not match")
     receipts = Counter(tuple(row["frame_key"]) for row in subscriber)
     consumer = summary["camera_to_consumer_latency_ns"]
@@ -133,6 +140,7 @@ def score_run(run, round_number, condition, provider, threads, replay_frames=REP
 def run_replay(
     root, video, model, manifest, round_number, condition, provider, threads,
     *, image_subscription_queue_depth=0, inference_python=None,
+    first_scored_frame=FIRST_SCORED_FRAME,
 ):
     run = root / f"round-{round_number}-{condition}-{provider}"
     run.mkdir()
@@ -148,7 +156,9 @@ def run_replay(
             ready_topic="/nn_bot_delivery/ready", trace_output_frames="true",
             inference_trace_path=run / "inference.jsonl", camera_rate_hz=CAMERA_RATE,
             image_subscription_queue_depth=image_subscription_queue_depth,
-            startup_drop_frames=0, warmup_runs=WARMUP_INFERENCES, iterations=LAST_SCORED_FRAME,
+            # Collect across the window even if the subscriber drops images.
+            startup_drop_frames=0, warmup_runs=WARMUP_INFERENCES, iterations=1,
+            min_measurement_seconds=measurement_frames(first_scored_frame) / CAMERA_RATE,
             deadline_ms=DEADLINE_MS, exit_after_benchmark="false",
         ),
     }
@@ -186,7 +196,9 @@ def run_replay(
                 raise RuntimeError(f"{log.stem} exited early. See {log}")
         sleep(0.5)
 
-    record = score_run(run, round_number, condition, provider, threads)
+    record = score_run(
+        run, round_number, condition, provider, threads, first_scored_frame=first_scored_frame,
+    )
     write_json(run / "result.json", record)
     print(
         f"{run.name}: host p99 {record['host_p99_ms']:.3f} ms, "
@@ -249,6 +261,12 @@ def inference_environments(parser, providers, overrides):
     return environments
 
 
+def measurement_frames(first_scored_frame):
+    last_scored_frame = first_scored_frame + SCORED_FRAME_COUNT - 1
+    # The measurement timer starts after warm-up, at frame 31 or later.
+    return last_scored_frame - WARMUP_INFERENCES + REPORT_PADDING_FRAMES
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--video", type=Path, required=True)
@@ -259,8 +277,15 @@ def main():
     )
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument(
-        "--providers", nargs=2, choices=tuple(ONNX_PROVIDER_BY_MODE),
-        default=DEFAULT_PROVIDERS, help="Two strict backends to compare (default: cpu cuda)",
+        "--first-scored-frame", type=int, default=FIRST_SCORED_FRAME,
+        help="First source frame in the 240-frame scoring window (default: 61)",
+    )
+    parser.add_argument(
+        "--pilot", action="store_true", help="Run one round without calibration or holdout analysis",
+    )
+    parser.add_argument(
+        "--providers", nargs="+", choices=tuple(ONNX_PROVIDER_BY_MODE),
+        default=DEFAULT_PROVIDERS, help="Two or more strict backends to compare (default: cpu cuda)",
     )
     parser.add_argument(
         "--provider-python", nargs=2, action="append", default=[], metavar=("BACKEND", "PYTHON"),
@@ -269,8 +294,13 @@ def main():
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("--threads must be positive")
-    if args.providers[0] == args.providers[1]:
-        parser.error("--providers requires two different backends")
+    last_scored_frame = args.first_scored_frame + SCORED_FRAME_COUNT - 1
+    report_frames = measurement_frames(args.first_scored_frame)
+    remaining_frames = REPLAY_FRAMES - args.first_scored_frame - REPORT_PADDING_FRAMES
+    if args.first_scored_frame <= WARMUP_INFERENCES or report_frames > remaining_frames:
+        parser.error("The scoring window must leave room for warm-up and post-window timing")
+    if len(args.providers) < 2 or len(set(args.providers)) != len(args.providers):
+        parser.error("--providers requires at least two distinct backends without duplicates")
     environments = inference_environments(parser, args.providers, args.provider_python)
     video, model, root = args.video.resolve(), args.model.resolve(), args.output.resolve()
     _, manifest = model_preprocessing(model, args.preprocessing_manifest)
@@ -284,9 +314,10 @@ def main():
     if ros_domain is None:
         parser.error("Set ROS_DOMAIN_ID to an unused local domain")
     matches = tuple((condition, provider) for condition in CONDITIONS for provider in args.providers)
+    rounds = (1,) if args.pilot else (*CALIBRATION, *HOLDOUT)
     schedule = [
         (round_number, condition, provider)
-        for round_number in (*CALIBRATION, *HOLDOUT)
+        for round_number in rounds
         for condition, provider in (matches if round_number % 2 else reversed(matches))
     ]
     gpu = None
@@ -318,9 +349,11 @@ def main():
         "onnx_threads": args.threads,
         "rate_hz": CAMERA_RATE, "deadline_ms": DEADLINE_MS,
         "warmup_inferences": WARMUP_INFERENCES,
-        "scored_source_frames": [FIRST_SCORED_FRAME, LAST_SCORED_FRAME],
+        "measurement_minimum_seconds": report_frames / CAMERA_RATE,
+        "scored_source_frames": [args.first_scored_frame, last_scored_frame],
         "total_source_frames": REPLAY_FRAMES,
-        "calibration_rounds": CALIBRATION, "holdout_rounds": HOLDOUT,
+        "calibration_rounds": [] if args.pilot else CALIBRATION,
+        "holdout_rounds": [] if args.pilot else HOLDOUT,
         "schedule": schedule,
     })
     runs = []
@@ -328,9 +361,11 @@ def main():
         runs.append(run_replay(
             root, video, model, manifest, round_number, condition, provider, args.threads,
             inference_python=environments[provider]["python"],
+            first_scored_frame=args.first_scored_frame,
         ))
         sleep(1)
-    write_json(root / "comparison.json", compare(runs))
+    if not args.pilot:
+        write_json(root / "comparison.json", compare(runs))
 
 
 if __name__ == "__main__":

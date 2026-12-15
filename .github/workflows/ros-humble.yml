@@ -21,11 +21,12 @@ jobs:
       - name: Install test dependencies
         run: |
           apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv ros-humble-cv-bridge
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            python3-venv ros-humble-cv-bridge ros-humble-image-tools
           python3 -m venv --system-site-packages /tmp/nn-bot-ci-venv
           /tmp/nn-bot-ci-venv/bin/python -m pip install --no-cache-dir -r requirements.txt onnx pytest
 
-      - name: Check frame loss and benchmark completion
+      - name: Run CPU unit and ROS integration tests
         env:
           NN_BOT_RUN_ROS_TESTS: "1"
           ROS_LOCALHOST_ONLY: "1"
@@ -33,4 +34,4 @@ jobs:
           PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
         run: |
           source /opt/ros/humble/setup.bash
-          /tmp/nn-bot-ci-venv/bin/python -m pytest -q -rs tests/test_frame_trace_ros.py
+          /tmp/nn-bot-ci-venv/bin/python -m pytest -q -rs tests

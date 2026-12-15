@@ -83,6 +83,77 @@ def test_saturated_report_completes_after_exceeding_sample_target(tmp_path):
         rclpy.try_shutdown()
 
 
+@pytest.mark.skipif(
+    not os.environ.get("NN_BOT_SMOKE_PROVIDER"),
+    reason="Set NN_BOT_SMOKE_PROVIDER to select an inference provider",
+)
+def test_ros_provider_smoke(tmp_path):
+    import rclpy
+    from rclpy.executors import SingleThreadedExecutor
+    from rclpy.node import Node
+    from sensor_msgs.msg import Image
+    from std_msgs.msg import Float32MultiArray
+
+    from ab.bot.port import InferenceNode
+    from ab.bot.runtime import ONNX_PROVIDER_BY_MODE
+
+    provider = os.environ["NN_BOT_SMOKE_PROVIDER"]
+    expected_provider = ONNX_PROVIDER_BY_MODE[provider]
+    model = tmp_path / "smoke.onnx"
+    report_path = tmp_path / "report.json"
+    _write_test_model(model)
+    namespace = f"/nn_bot_smoke_{os.getpid()}"
+    input_topic = f"{namespace}/camera"
+    result_topic = f"{namespace}/result"
+
+    rclpy.init(args=[
+        "--ros-args",
+        "-p", f"model_path:={model}",
+        "-p", f"benchmark_report_path:={report_path}",
+        "-p", f"input_topic:={input_topic}",
+        "-p", f"output_topic:={result_topic}",
+        "-p", f"ready_topic:={namespace}/ready",
+        "-p", f"onnx_execution_mode:={provider}",
+        "-p", "onnx_num_threads:=1",
+        "-p", "startup_drop_frames:=0",
+        "-p", "warmup_runs:=0",
+        "-p", "iterations:=1",
+    ])
+    executor = SingleThreadedExecutor()
+    inference = fixture = None
+    try:
+        inference = InferenceNode()
+        fixture = Node("nn_bot_provider_smoke", use_global_arguments=False)
+        executor.add_node(inference)
+        executor.add_node(fixture)
+        publisher = fixture.create_publisher(Image, input_topic, 10)
+        results = []
+        fixture.create_subscription(Float32MultiArray, result_topic, results.append, 10)
+        _spin_until(
+            executor,
+            lambda: publisher.get_subscription_count()
+            and inference.output_publisher.get_subscription_count(),
+            "ROS topic discovery",
+        )
+
+        pixel = [64, 128, 192]
+        image = Image(height=8, width=8, encoding="rgb8", step=24, data=bytes(pixel * 64))
+        image.header.stamp = fixture.get_clock().now().to_msg()
+        publisher.publish(image)
+        _spin_until(executor, lambda: results and report_path.is_file(), "subscriber result and report")
+
+        np.testing.assert_allclose(results[0].data, np.asarray(pixel) / 255, atol=1e-6)
+        report = json.loads(report_path.read_text())
+        assert report["onnxruntime_provider"] == expected_provider
+        assert report["run_complete"] is True
+    finally:
+        executor.shutdown()
+        for node in (fixture, inference):
+            if node is not None:
+                node.destroy_node()
+        rclpy.try_shutdown()
+
+
 def test_ros_frame_trace_reports_injected_drops_and_deadline_misses(tmp_path):
     import rclpy
     from rclpy.executors import SingleThreadedExecutor

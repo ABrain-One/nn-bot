@@ -1,0 +1,90 @@
+name: Accelerator smoke tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      backend:
+        description: Inference backend to test
+        type: choice
+        required: true
+        default: openvino
+        options:
+          - openvino
+          - cuda
+          - tensorrt
+          - all
+
+permissions:
+  contents: read
+
+env:
+  NN_BOT_RUN_ROS_TESTS: "1"
+  ROS_LOCALHOST_ONLY: "1"
+  ROS_DOMAIN_ID: "109"
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  openvino:
+    if: inputs.backend == 'openvino' || inputs.backend == 'all'
+    runs-on: ubuntu-24.04
+    container: ros:humble-ros-core-jammy
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install OpenVINO test dependencies
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends python3-venv ros-humble-cv-bridge
+          python3 -m venv --system-site-packages /tmp/nn-bot-openvino-ci
+          /tmp/nn-bot-openvino-ci/bin/python -m pip install --no-cache-dir \
+            -r <(sed '/^onnxruntime>=/d' requirements.txt) -r requirements-openvino.txt onnx pytest
+
+      - name: Check OpenVINO inference and ROS delivery
+        env:
+          NN_BOT_SMOKE_PROVIDER: openvino
+        run: |
+          source /opt/ros/humble/setup.bash
+          /tmp/nn-bot-openvino-ci/bin/python -m pytest -q -rs \
+            tests/test_frame_trace_ros.py::test_ros_provider_smoke
+
+  nvidia:
+    if: github.ref == 'refs/heads/main' && inputs.backend != 'openvino'
+    runs-on: [self-hosted, linux, x64, nn-bot-nvidia]
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: ${{ fromJSON(inputs.backend == 'all' && '["cuda","tensorrt"]' || format('["{0}"]', inputs.backend)) }}
+    name: ${{ matrix.provider }} smoke test
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check NVIDIA hardware and run the ROS smoke test
+        env:
+          NN_BOT_SMOKE_PROVIDER: ${{ matrix.provider }}
+        run: |
+          nvidia-smi -L
+          source /opt/ros/humble/setup.bash
+          test_env=$(mktemp -d "$RUNNER_TEMP/nn-bot-accelerator.XXXXXX")
+          trap 'rm -rf -- "$test_env"' EXIT
+          python3 -m venv --system-site-packages "$test_env"
+          python="$test_env/bin/python"
+          if [[ "$NN_BOT_SMOKE_PROVIDER" == tensorrt ]]; then
+            provider_requirements=requirements-tensorrt.txt
+            trt_libs=$("$python" -c 'import sysconfig; print(sysconfig.get_path("purelib") + "/tensorrt_libs")')
+            export LD_LIBRARY_PATH="$trt_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          else
+            provider_requirements=requirements-gpu.txt
+          fi
+          "$python" -m pip install --no-cache-dir \
+            -r <(sed '/^onnxruntime>=/d' requirements.txt) -r "$provider_requirements" onnx pytest
+          "$python" -m pytest -q -rs tests/test_frame_trace_ros.py::test_ros_provider_smoke

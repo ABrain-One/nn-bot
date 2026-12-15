@@ -1005,9 +1005,8 @@ taskset -c 0-3 python -m ab.bot.replay_benchmark \
     --threads 4 --output nn-bot-results/delivery-openvino-tensorrt
 ```
 
-Each round runs four trials. Each backend gets a trial with the OpenCV
-tracker on the image topic and a trial without it. Even rounds reverse
-the order. Each trial plays the same video at 30 Hz and checks frames 61–300
+Each round tests each backend with and without the OpenCV tracker. Even rounds
+reverse the order. Each trial plays the same video at 30 Hz and checks frames 61–300
 against a 33 ms deadline. The timer starts at the image stamp, set just before
 publication. The tracker adds perception load on the workstation. Use the
 robot's actual workload when you repeat the experiment on hardware.
@@ -1034,6 +1033,30 @@ the live camera and onboard computer to score 120 consecutive source frames
 per view. Check for one on-time result per frame and verify the top-1 label
 on a preselected frame from each view. Use a separate labeled camera dataset
 to measure accuracy.
+
+### Compare all four inference backends
+
+From the repository root, activate the [TensorRT environment](#tensorrt-setup)
+and export its library path. The command uses the CPU, OpenVINO, and CUDA
+environments from the setup sections above. Set `VIDEO` to a recording with
+at least 480 decodable frames and choose a free ROS domain. Record GPU load
+alongside the trial results. The pilot used `vtest.avi` from OpenCV's samples.
+[OpenCV sample video](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi)
+
+```bash
+export ROS_DOMAIN_ID=121 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+taskset -c 0-3 python -m ab.bot.replay_benchmark \
+    --video "$VIDEO" --model _work/onnx/cifar-10/AirNet.onnx \
+    --providers cpu openvino cuda tensorrt \
+    --provider-python cpu "$PWD/.venv/bin/python" \
+    --provider-python openvino "$PWD/_work/venv-openvino/bin/python" \
+    --provider-python cuda "$PWD/_work/venv-cuda/bin/python" \
+    --threads 4 --first-scored-frame 121 --output nn-bot-results/airnet-four-backend
+```
+
+The full comparison runs 48 trials. Frame 121 starts the scoring window to
+allow more warm-up time under load. Each trial scores frames 121–360. Add
+`--pilot` and use a separate output directory for an eight-trial run.
 
 ## Run in the background
 
@@ -1062,7 +1085,7 @@ NN-Dataset preprocessing checks. `-rs` reports skipped tests.
 ```bash
 sudo apt install ros-humble-image-tools
 python -m pip install pytest onnx
-PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs
+PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs tests
 ```
 
 To include the ROS integration tests, pick an unused local ROS domain. The
@@ -1072,13 +1095,22 @@ The duration test checks that a successful run can exceed its sample target.
 
 ```bash
 ROS_LOCALHOST_ONLY=1 ROS_DOMAIN_ID=108 NN_BOT_RUN_ROS_TESTS=1 \
-    PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs
+    PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python -m pytest -q -rs tests
 ```
 
-Add `tests/test_frame_trace_ros.py` to run the same CPU integration tests as
-CI. The tests generate their own ONNX models. As a mapped user in a
-container, set `ROS_LOG_DIR` to a writable directory such as
-`/tmp/nn-bot-ros-log`. [GitHub Actions workflow](.github/workflows/ros-humble.yml)
+GitHub Actions runs the CPU and ROS integration tests on pushes and pull
+requests. PyTorch and NN-Dataset tests skip when those packages are absent.
+If you run the tests in a container as a mapped user, set `ROS_LOG_DIR` to a
+writable directory such as `/tmp/nn-bot-ros-log`.
+[GitHub Actions workflow](.github/workflows/ros-humble.yml)
+
+Run the [accelerator smoke workflow](.github/workflows/accelerator-smoke.yml)
+manually from the Actions tab. Choose OpenVINO for a hosted CPU check.
+Run the CUDA and TensorRT jobs from `main` on an Ubuntu 22.04 self-hosted
+runner with ROS 2 Humble, `python3-venv`, `ros-humble-cv-bridge`, a compatible
+NVIDIA driver, and the `nn-bot-nvidia` label. The smoke test generates a
+small ONNX model, checks the active provider, and verifies the inference
+result received by a ROS subscriber.
 
 ## Repository layout
 
