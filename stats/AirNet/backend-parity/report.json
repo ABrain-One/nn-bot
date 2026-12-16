@@ -1,0 +1,258 @@
+{
+  "protocol": {
+    "atol": 0.0001,
+    "rtol": 0.001,
+    "threads": 4,
+    "batch_size": 1,
+    "sample_indices_zero_based": {
+      "cifar10": [
+        3,
+        10,
+        21,
+        27,
+        44,
+        52,
+        74,
+        90,
+        97,
+        98,
+        6,
+        9,
+        37,
+        66,
+        81,
+        82,
+        104,
+        105,
+        114,
+        122,
+        25,
+        35,
+        65,
+        67,
+        70,
+        75,
+        84,
+        86,
+        113,
+        118,
+        0,
+        8,
+        46,
+        53,
+        61,
+        63,
+        68,
+        77,
+        78,
+        91,
+        22,
+        26,
+        32,
+        36,
+        40,
+        58,
+        94,
+        100,
+        110,
+        117,
+        12,
+        16,
+        24,
+        31,
+        33,
+        39,
+        42,
+        85,
+        101,
+        128,
+        4,
+        5,
+        7,
+        19,
+        29,
+        30,
+        41,
+        43,
+        49,
+        59,
+        13,
+        17,
+        20,
+        48,
+        56,
+        57,
+        60,
+        69,
+        83,
+        87,
+        1,
+        2,
+        15,
+        18,
+        51,
+        54,
+        55,
+        72,
+        73,
+        79,
+        11,
+        14,
+        23,
+        28,
+        34,
+        38,
+        45,
+        47,
+        50,
+        76
+      ],
+      "video": [
+        0,
+        20,
+        40,
+        60,
+        80,
+        100,
+        120,
+        140,
+        160,
+        180,
+        200,
+        220,
+        240,
+        260,
+        280,
+        300,
+        320,
+        340,
+        360,
+        380,
+        400,
+        420,
+        440,
+        460
+      ]
+    },
+    "pytorch_version": "2.9.1+cpu",
+    "torchvision_version": "0.24.1+cpu",
+    "opencv_version": "4.5.4",
+    "numpy_version": "1.26.4"
+  },
+  "inputs": {
+    "model": {
+      "file": "AirNet.onnx",
+      "sha256": "715a7299723b293cd40fd4b1e8de29b1f2e1af88e762d3b32eb50d07bf14b689"
+    },
+    "preprocessing": {
+      "file": "AirNet.preprocess.json",
+      "sha256": "4fc249eb291ad3b8bdfc999b842eed8ac9884a6f050d371be980b99c43db0c7c"
+    },
+    "checkpoint": {
+      "file": "AirNet.pth",
+      "sha256": "2e796b868c504596de1141e51da632f46549ba868af914ba1298202972a60882"
+    },
+    "checkpoint_metadata": {
+      "file": "all_models.json",
+      "sha256": "f3027af5cbd9b6abb8aa41224768929772ac235143137a6daa583c7926737ad3"
+    },
+    "architecture": {
+      "file": "AirNet.py",
+      "sha256": "e881706072d29fe73d8e054a3303d2beecf034ef77882bbe92c843c35ca08f44"
+    },
+    "cifar10": {
+      "file": "test_batch",
+      "sha256": "f53d8d457504f7cff4ea9e021afcf0e0ad8e24a91f3fc42091b8adef61157831"
+    },
+    "video": {
+      "file": "vtest.avi",
+      "sha256": "45cddc9490be69345cbdab64ca583be65987e864ca408038e648db99e10516cf"
+    },
+    "input_tensors": {
+      "file": "inputs.npy",
+      "sha256": "905a61fcfeaeadb72b365a6d4a9a539afa0adf1251ef43ae3739bd959abf87a1"
+    },
+    "script": {
+      "file": "airnet_parity.py",
+      "sha256": "b8d36e0d1daf39fbcf27a326195ef84a9bd8e0213132b2e8a0e6d309aa03437b"
+    }
+  },
+  "backends": {
+    "cpu": {
+      "provider": "CPUExecutionProvider",
+      "onnxruntime_version": "1.23.2",
+      "passed": true,
+      "groups": {
+        "cifar10": {
+          "images": 100,
+          "images_within_tolerance": 100,
+          "top1_matches": 100,
+          "max_abs_logit_error": 1.71661376953125e-05
+        },
+        "video": {
+          "images": 24,
+          "images_within_tolerance": 24,
+          "top1_matches": 24,
+          "max_abs_logit_error": 1.239776611328125e-05
+        }
+      }
+    },
+    "openvino": {
+      "provider": "OpenVINOExecutionProvider",
+      "onnxruntime_version": "1.23.0",
+      "passed": true,
+      "groups": {
+        "cifar10": {
+          "images": 100,
+          "images_within_tolerance": 100,
+          "top1_matches": 100,
+          "max_abs_logit_error": 2.47955322265625e-05
+        },
+        "video": {
+          "images": 24,
+          "images_within_tolerance": 24,
+          "top1_matches": 24,
+          "max_abs_logit_error": 1.6689300537109375e-05
+        }
+      }
+    },
+    "cuda": {
+      "provider": "CUDAExecutionProvider",
+      "onnxruntime_version": "1.23.2",
+      "passed": false,
+      "groups": {
+        "cifar10": {
+          "images": 100,
+          "images_within_tolerance": 39,
+          "top1_matches": 100,
+          "max_abs_logit_error": 0.007091999053955078
+        },
+        "video": {
+          "images": 24,
+          "images_within_tolerance": 9,
+          "top1_matches": 24,
+          "max_abs_logit_error": 0.00561678409576416
+        }
+      }
+    },
+    "tensorrt": {
+      "provider": "TensorrtExecutionProvider",
+      "onnxruntime_version": "1.23.2",
+      "passed": true,
+      "groups": {
+        "cifar10": {
+          "images": 100,
+          "images_within_tolerance": 100,
+          "top1_matches": 100,
+          "max_abs_logit_error": 1.71661376953125e-05
+        },
+        "video": {
+          "images": 24,
+          "images_within_tolerance": 24,
+          "top1_matches": 24,
+          "max_abs_logit_error": 1.3589859008789062e-05
+        }
+      }
+    }
+  }
+}

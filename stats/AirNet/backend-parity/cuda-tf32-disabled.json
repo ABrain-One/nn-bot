@@ -1,0 +1,19 @@
+{
+  "provider": "CUDAExecutionProvider",
+  "onnxruntime_version": "1.23.2",
+  "environment": {
+    "NVIDIA_TF32_OVERRIDE": "0"
+  },
+  "cifar10": {
+    "images": 100,
+    "images_within_tolerance": 100,
+    "top1_matches": 100,
+    "max_abs_logit_error": 1.52587890625e-05
+  },
+  "video": {
+    "images": 24,
+    "images_within_tolerance": 24,
+    "top1_matches": 24,
+    "max_abs_logit_error": 1.621246337890625e-05
+  }
+}
