@@ -1,6 +1,7 @@
 """ONNX inference and image processing shared by the ROS node and replay CLI."""
 
 import json
+import os
 from pathlib import Path
 from time import perf_counter_ns
 
@@ -58,6 +59,7 @@ class InferenceEngine:
         output_normalization="none",
         allow_spinning=False,
         cuda_io_binding=False,
+        cuda_tf32=None,
         profile_prefix=None,
     ):
         self.operations = (
@@ -74,6 +76,8 @@ class InferenceEngine:
             session_options.enable_profiling = True
             session_options.profile_file_prefix = str(profile_prefix)
         expected_provider = ONNX_PROVIDER_BY_MODE.get(onnx_execution_mode)
+        if cuda_tf32 is not None and onnx_execution_mode != "cuda":
+            raise ValueError("cuda_tf32 requires onnx_execution_mode=cuda")
         if expected_provider and expected_provider != "CPUExecutionProvider":
             session_options.add_session_config_entry(
                 "session.disable_cpu_ep_fallback", "1"
@@ -91,6 +95,9 @@ class InferenceEngine:
         )
         self.cuda_stream = None
         session_providers = [expected_provider] if expected_provider else providers
+        cuda_options = {}
+        if cuda_tf32 is not None:
+            cuda_options["use_tf32"] = str(int(cuda_tf32))
         if onnx_execution_mode == "openvino":
             cpu_options = {"INFERENCE_PRECISION_HINT": "f32"}
             if onnx_num_threads > 0:
@@ -110,13 +117,12 @@ class InferenceEngine:
             self.cuda_stream = torch.cuda.Stream(device=self.cuda_device_id)
             self.cuda_start = torch.cuda.Event(enable_timing=True)
             self.cuda_end = torch.cuda.Event(enable_timing=True)
-            session_providers = [(
-                "CUDAExecutionProvider",
-                {
-                    "device_id": self.cuda_device_id,
-                    "user_compute_stream": str(self.cuda_stream.cuda_stream),
-                },
-            )]
+            cuda_options.update({
+                "device_id": self.cuda_device_id,
+                "user_compute_stream": str(self.cuda_stream.cuda_stream),
+            })
+        if cuda_options:
+            session_providers = [(expected_provider, cuda_options)]
         self.session = ort.InferenceSession(
             str(model_path), sess_options=session_options, providers=session_providers
         )
@@ -128,6 +134,13 @@ class InferenceEngine:
             )
         if expected_provider and expected_provider != "CPUExecutionProvider":
             self.session.disable_fallback()
+        self.cuda_tf32 = None
+        if onnx_execution_mode == "cuda":
+            configured_tf32 = self.session.get_provider_options().get(expected_provider, {}).get("use_tf32")
+            if cuda_tf32 is not None and configured_tf32 != cuda_options["use_tf32"]:
+                raise RuntimeError(f"CUDA did not apply use_tf32={cuda_options['use_tf32']}")
+            if configured_tf32 in ("0", "1"):
+                self.cuda_tf32 = configured_tf32 == "1" and os.getenv("NVIDIA_TF32_OVERRIDE") != "0"
         self.model_input = self.session.get_inputs()[0]
         self.cuda_device_input = None
         self.cuda_input_signature = None

@@ -1051,12 +1051,36 @@ taskset -c 0-3 python -m ab.bot.replay_benchmark \
     --provider-python cpu "$PWD/.venv/bin/python" \
     --provider-python openvino "$PWD/_work/venv-openvino/bin/python" \
     --provider-python cuda "$PWD/_work/venv-cuda/bin/python" \
+    --cuda-tf32 off \
     --threads 4 --first-scored-frame 121 --output nn-bot-results/airnet-four-backend
 ```
 
 The full comparison runs 48 trials. Frame 121 starts the scoring window to
 allow more warm-up time under load. Each trial scores frames 121–360. Add
 `--pilot` and use a separate output directory for an eight-trial run.
+`--cuda-tf32 off` selects the CUDA setting that met the AirNet logit
+tolerance. The protocol records the requested setting and each CUDA trial
+records the setting reported by the running inference node.
+[AirNet output comparison](stats/AirNet/backend-parity/README.md)
+
+### Compare CUDA with TF32 enabled and disabled
+
+Source ROS and activate the [CUDA environment](#cuda-setup). Use the same
+video, model, scoring window, and CPU affinity as the four-backend run. Unset
+`NVIDIA_TF32_OVERRIDE` so CUDA can enable TF32 in the corresponding trials.
+
+```bash
+unset NVIDIA_TF32_OVERRIDE
+export ROS_DOMAIN_ID=121 ROS_LOCALHOST_ONLY=1 RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+taskset -c 0-3 python -m ab.bot.replay_benchmark \
+    --video "$VIDEO" --model _work/onnx/cifar-10/AirNet.onnx \
+    --compare-cuda-tf32 --threads 4 --first-scored-frame 121 \
+    --output nn-bot-results/airnet-cuda-tf32
+```
+
+The paired replay runs both precision settings with the tracker off and on.
+`comparison.json` reports inference p99, subscriber p99, and 33 ms misses
+for each trial. Record other GPU workloads alongside the timings.
 
 ## Run in the background
 

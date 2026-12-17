@@ -53,7 +53,7 @@ def fingerprint(path):
 
 def score_run(
     run, round_number, condition, provider, threads, replay_frames=REPLAY_FRAMES,
-    *, first_scored_frame=FIRST_SCORED_FRAME,
+    *, first_scored_frame=FIRST_SCORED_FRAME, cuda_tf32=None, variant=None,
 ):
     source = list(read_observations(run / "source.jsonl"))
     if [row["frame_number"] for row in source] != list(range(1, replay_frames + 1)):
@@ -77,6 +77,9 @@ def score_run(
     expected = ONNX_PROVIDER_BY_MODE[provider]
     if report["onnxruntime_execution_mode"] != provider or active[:1] != [expected]:
         raise ValueError(f"{run}: unexpected runtime providers {active}")
+    reported_tf32 = report.get("onnxruntime_cuda_tf32")
+    if cuda_tf32 is not None and reported_tf32 is not cuda_tf32:
+        raise ValueError(f"{run}: requested CUDA TF32 {cuda_tf32}, node reported {reported_tf32}")
     if report["onnxruntime_inference_time_scope"] != "session_run_only":
         raise ValueError(f"{run}: expected host timing around session.run()")
     if report["clock_inconsistency_frames"] or report["failed_frames"]:
@@ -115,7 +118,9 @@ def score_run(
     return {
         "round": round_number,
         "condition": condition,
-        "variant": provider,
+        "variant": variant or provider,
+        "onnxruntime_provider": expected,
+        "onnxruntime_cuda_tf32": reported_tf32,
         "threads": threads,
         "frames": summary["source_frames"],
         "received": summary["received_frames"],
@@ -140,10 +145,13 @@ def score_run(
 def run_replay(
     root, video, model, manifest, round_number, condition, provider, threads,
     *, image_subscription_queue_depth=0, inference_python=None,
-    first_scored_frame=FIRST_SCORED_FRAME,
+    first_scored_frame=FIRST_SCORED_FRAME, cuda_tf32=None, variant=None,
 ):
-    run = root / f"round-{round_number}-{condition}-{provider}"
+    run = root / f"round-{round_number}-{condition}-{variant or provider}"
     run.mkdir()
+    precision_parameters = {}
+    if cuda_tf32 is not None:
+        precision_parameters["onnx_cuda_tf32"] = str(cuda_tf32).lower()
     commands = {
         "subscriber": [
             sys.executable, "-m", "ab.bot.frame_trace", "listen",
@@ -159,7 +167,7 @@ def run_replay(
             # Collect across the window even if the subscriber drops images.
             startup_drop_frames=0, warmup_runs=WARMUP_INFERENCES, iterations=1,
             min_measurement_seconds=measurement_frames(first_scored_frame) / CAMERA_RATE,
-            deadline_ms=DEADLINE_MS, exit_after_benchmark="false",
+            deadline_ms=DEADLINE_MS, exit_after_benchmark="false", **precision_parameters,
         ),
     }
     if condition == "tracking":
@@ -198,6 +206,7 @@ def run_replay(
 
     record = score_run(
         run, round_number, condition, provider, threads, first_scored_frame=first_scored_frame,
+        cuda_tf32=cuda_tf32, variant=variant,
     )
     write_json(run / "result.json", record)
     print(
@@ -218,6 +227,7 @@ def compare(runs):
         report["all_candidates_on_holdout"].append({
             "variant": provider,
             "condition": condition,
+            "onnxruntime_cuda_tf32": rows[0].get("onnxruntime_cuda_tf32"),
             "runs": len(rows),
             "frames": sum(r["frames"] for r in rows),
             "missing": sum(r["missing"] for r in rows),
@@ -229,6 +239,22 @@ def compare(runs):
             "max_consumer_ms": max(r["consumer_max_ms"] for r in rows),
         })
     return report
+
+
+def compare_cuda_tf32(runs):
+    results = []
+    for run in runs:
+        results.append({
+            "condition": run["condition"],
+            "onnxruntime_cuda_tf32": run["onnxruntime_cuda_tf32"],
+            "frames": run["frames"],
+            "deadline_misses": run["deadline_misses"],
+            "deadline_miss_rate": run["deadline_misses"] / run["frames"],
+            "host_p99_ms": run["host_p99_ms"],
+            "consumer_p99_ms": run["consumer_p99_ms"],
+            "directory": run["directory"],
+        })
+    return {"deadline_ms": DEADLINE_MS, "trials": results}
 
 
 def inference_environments(parser, providers, overrides):
@@ -285,11 +311,20 @@ def main():
     )
     parser.add_argument(
         "--providers", nargs="+", choices=tuple(ONNX_PROVIDER_BY_MODE),
-        default=DEFAULT_PROVIDERS, help="Two or more strict backends to compare (default: cpu cuda)",
+        help="Two or more strict backends to compare (default: cpu cuda)",
     )
     parser.add_argument(
         "--provider-python", nargs=2, action="append", default=[], metavar=("BACKEND", "PYTHON"),
         help="Run a backend's inference node with the Python executable from its virtual environment",
+    )
+    precision = parser.add_mutually_exclusive_group()
+    precision.add_argument(
+        "--cuda-tf32", choices=("on", "off"),
+        help="Set TF32 for all CUDA trials",
+    )
+    precision.add_argument(
+        "--compare-cuda-tf32", action="store_true",
+        help="Run one CUDA round with TF32 on and off, both at idle and under tracking load",
     )
     args = parser.parse_args()
     if args.threads < 1:
@@ -299,9 +334,19 @@ def main():
     remaining_frames = REPLAY_FRAMES - args.first_scored_frame - REPORT_PADDING_FRAMES
     if args.first_scored_frame <= WARMUP_INFERENCES or report_frames > remaining_frames:
         parser.error("The scoring window must leave room for warm-up and post-window timing")
-    if len(args.providers) < 2 or len(set(args.providers)) != len(args.providers):
+    providers = args.providers or DEFAULT_PROVIDERS
+    if args.compare_cuda_tf32:
+        if args.providers is not None and args.providers != ["cuda"]:
+            parser.error("--compare-cuda-tf32 runs only the CUDA backend")
+        providers = ("cuda",)
+    elif len(providers) < 2 or len(set(providers)) != len(providers):
         parser.error("--providers requires at least two distinct backends without duplicates")
-    environments = inference_environments(parser, args.providers, args.provider_python)
+    if args.cuda_tf32 is not None and "cuda" not in providers:
+        parser.error("--cuda-tf32 requires the CUDA backend")
+    tf32_override = os.environ.get("NVIDIA_TF32_OVERRIDE")
+    if tf32_override == "0" and (args.cuda_tf32 == "on" or args.compare_cuda_tf32):
+        parser.error("Unset NVIDIA_TF32_OVERRIDE=0 to run a trial with CUDA TF32 enabled")
+    environments = inference_environments(parser, providers, args.provider_python)
     video, model, root = args.video.resolve(), args.model.resolve(), args.output.resolve()
     _, manifest = model_preprocessing(model, args.preprocessing_manifest)
     if manifest is None:
@@ -313,15 +358,30 @@ def main():
     ros_domain = os.environ.get("ROS_DOMAIN_ID")
     if ros_domain is None:
         parser.error("Set ROS_DOMAIN_ID to an unused local domain")
-    matches = tuple((condition, provider) for condition in CONDITIONS for provider in args.providers)
-    rounds = (1,) if args.pilot else (*CALIBRATION, *HOLDOUT)
+    requested_tf32 = {"on": True, "off": False}.get(args.cuda_tf32)
+    configurations = {
+        provider: {"provider": provider, "cuda_tf32": requested_tf32 if provider == "cuda" else None}
+        for provider in providers
+    }
+    matches = tuple((condition, provider) for condition in CONDITIONS for provider in providers)
+    if args.compare_cuda_tf32:
+        configurations = {
+            "cuda-tf32-on": {"provider": "cuda", "cuda_tf32": True},
+            "cuda-tf32-off": {"provider": "cuda", "cuda_tf32": False},
+        }
+        matches = (
+            ("idle", "cuda-tf32-on"), ("idle", "cuda-tf32-off"),
+            ("tracking", "cuda-tf32-off"), ("tracking", "cuda-tf32-on"),
+        )
+    single_round = args.pilot or args.compare_cuda_tf32
+    rounds = (1,) if single_round else (*CALIBRATION, *HOLDOUT)
     schedule = [
-        (round_number, condition, provider)
+        (round_number, condition, variant)
         for round_number in rounds
-        for condition, provider in (matches if round_number % 2 else reversed(matches))
+        for condition, variant in (matches if round_number % 2 else reversed(matches))
     ]
     gpu = None
-    if {"cuda", "tensorrt"}.intersection(args.providers):
+    if {"cuda", "tensorrt"}.intersection(providers):
         try:
             gpu = subprocess.run(
                 ["nvidia-smi", "--query-gpu=name,driver_version", "--format=csv,noheader"],
@@ -344,7 +404,9 @@ def main():
         "ros_domain_id": ros_domain,
         "onnxruntime_version": ort.__version__,
         "opencv_version": cv2.__version__,
-        "providers": args.providers,
+        "providers": providers,
+        "configurations": configurations,
+        "nvidia_tf32_override": tf32_override,
         "inference_environments": environments,
         "onnx_threads": args.threads,
         "rate_hz": CAMERA_RATE, "deadline_ms": DEADLINE_MS,
@@ -352,19 +414,24 @@ def main():
         "measurement_minimum_seconds": report_frames / CAMERA_RATE,
         "scored_source_frames": [args.first_scored_frame, last_scored_frame],
         "total_source_frames": REPLAY_FRAMES,
-        "calibration_rounds": [] if args.pilot else CALIBRATION,
-        "holdout_rounds": [] if args.pilot else HOLDOUT,
+        "calibration_rounds": [] if single_round else CALIBRATION,
+        "holdout_rounds": [] if single_round else HOLDOUT,
         "schedule": schedule,
     })
     runs = []
-    for round_number, condition, provider in schedule:
+    for round_number, condition, variant in schedule:
+        configuration = configurations[variant]
+        provider = configuration["provider"]
         runs.append(run_replay(
             root, video, model, manifest, round_number, condition, provider, args.threads,
             inference_python=environments[provider]["python"],
-            first_scored_frame=args.first_scored_frame,
+            first_scored_frame=args.first_scored_frame, cuda_tf32=configuration["cuda_tf32"],
+            variant=variant,
         ))
         sleep(1)
-    if not args.pilot:
+    if args.compare_cuda_tf32:
+        write_json(root / "comparison.json", compare_cuda_tf32(runs))
+    elif not args.pilot:
         write_json(root / "comparison.json", compare(runs))
 
 

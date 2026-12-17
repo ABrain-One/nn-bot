@@ -41,6 +41,33 @@ def test_accelerated_modes_require_the_requested_provider(tmp_path, monkeypatch,
         )
 
 
+@pytest.mark.parametrize(("requested", "override", "effective"), [
+    (True, None, True),
+    (False, None, False),
+    (True, "0", False),
+])
+def test_cuda_tf32_reports_the_effective_setting(tmp_path, monkeypatch, requested, override, effective):
+    from ab.bot.inference import InferenceEngine
+
+    monkeypatch.delenv("NVIDIA_TF32_OVERRIDE", raising=False)
+    if override is not None:
+        monkeypatch.setenv("NVIDIA_TF32_OVERRIDE", override)
+    provider = "CUDAExecutionProvider"
+    options = {"use_tf32": str(int(requested))}
+    session = Mock()
+    session.get_providers.return_value = [provider, "CPUExecutionProvider"]
+    session.get_provider_options.return_value = {provider: options}
+    session.get_inputs.return_value = [Mock()]
+    create_session = Mock(return_value=session)
+    monkeypatch.setattr("ab.bot.inference.ort.InferenceSession", create_session)
+    engine = InferenceEngine(
+        tmp_path / "model.onnx", onnx_execution_mode="cuda", providers=[provider],
+        onnx_num_threads=2, cuda_tf32=requested,
+    )
+    assert create_session.call_args.kwargs["providers"] == [(provider, options)]
+    assert engine.cuda_tf32 is effective
+
+
 def test_standalone_reports_only_measured_frames(tmp_path, capsys, monkeypatch):
     onnx = pytest.importorskip("onnx")
     pytest.importorskip("onnxruntime")

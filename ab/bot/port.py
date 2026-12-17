@@ -80,6 +80,7 @@ class InferenceNode(Node):
         self.declare_parameter("onnx_num_threads", 0)
         self.declare_parameter("allow_spinning", False)
         self.declare_parameter("cuda_io_binding", False)
+        self.declare_parameter("onnx_cuda_tf32", Parameter.Type.BOOL)
         self.declare_parameter("measurement_mode", "frame")
         self.declare_parameter("warmup_convergence_window", 0)
         self.declare_parameter("warmup_convergence_tolerance_percent", 2.0)
@@ -308,6 +309,7 @@ class InferenceNode(Node):
             output_normalization=self.output_normalization,
             allow_spinning=self.allow_spinning,
             cuda_io_binding=self.cuda_io_binding,
+            cuda_tf32=self.get_parameter_or("onnx_cuda_tf32").value,
             profile_prefix=profile_prefix,
         )
         active_providers = self.engine.session.get_providers()
@@ -913,6 +915,7 @@ class InferenceNode(Node):
             "onnxruntime_requested_providers": self.onnx_requested_providers,
             "onnxruntime_active_providers": active_providers,
             "onnxruntime_provider_options": self.engine.session.get_provider_options(),
+            "onnxruntime_cuda_tf32": self.engine.cuda_tf32,
             "onnxruntime_provider_status": provider_status,
             "onnxruntime_profiling_enabled": self.enable_onnx_profiling,
             "onnxruntime_profile": onnxruntime_profile,
