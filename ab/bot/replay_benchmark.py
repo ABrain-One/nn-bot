@@ -164,7 +164,7 @@ def run_replay(
             ready_topic="/nn_bot_delivery/ready", trace_output_frames="true",
             inference_trace_path=run / "inference.jsonl", camera_rate_hz=CAMERA_RATE,
             image_subscription_queue_depth=image_subscription_queue_depth,
-            # Collect across the window even if the subscriber drops images.
+            # Use elapsed time because dropped source frames reduce the callback count.
             startup_drop_frames=0, warmup_runs=WARMUP_INFERENCES, iterations=1,
             min_measurement_seconds=measurement_frames(first_scored_frame) / CAMERA_RATE,
             deadline_ms=DEADLINE_MS, exit_after_benchmark="false", **precision_parameters,
@@ -210,7 +210,7 @@ def run_replay(
     )
     write_json(run / "result.json", record)
     print(
-        f"{run.name}: host p99 {record['host_p99_ms']:.3f} ms, "
+        f"{run.name}: inference p99 {record['host_p99_ms']:.3f} ms, "
         f"{record['deadline_misses']}/{record['frames']} deadline misses",
         flush=True,
     )
@@ -293,6 +293,31 @@ def measurement_frames(first_scored_frame):
     return last_scored_frame - WARMUP_INFERENCES + REPORT_PADDING_FRAMES
 
 
+def replay_plan(providers, cuda_tf32, rounds, *, compare_cuda_tf32):
+    if compare_cuda_tf32:
+        configurations = {
+            "cuda-tf32-on": {"provider": "cuda", "cuda_tf32": True},
+            "cuda-tf32-off": {"provider": "cuda", "cuda_tf32": False},
+        }
+        trials = (
+            ("idle", "cuda-tf32-on"), ("idle", "cuda-tf32-off"),
+            ("tracking", "cuda-tf32-off"), ("tracking", "cuda-tf32-on"),
+        )
+    else:
+        configurations = {
+            provider: {"provider": provider, "cuda_tf32": cuda_tf32 if provider == "cuda" else None}
+            for provider in providers
+        }
+        trials = tuple((condition, provider) for condition in CONDITIONS for provider in providers)
+
+    schedule = [
+        (round_number, condition, variant)
+        for round_number in rounds
+        for condition, variant in (trials if round_number % 2 else reversed(trials))
+    ]
+    return configurations, schedule
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--video", type=Path, required=True)
@@ -358,28 +383,12 @@ def main():
     ros_domain = os.environ.get("ROS_DOMAIN_ID")
     if ros_domain is None:
         parser.error("Set ROS_DOMAIN_ID to an unused local domain")
-    requested_tf32 = {"on": True, "off": False}.get(args.cuda_tf32)
-    configurations = {
-        provider: {"provider": provider, "cuda_tf32": requested_tf32 if provider == "cuda" else None}
-        for provider in providers
-    }
-    matches = tuple((condition, provider) for condition in CONDITIONS for provider in providers)
-    if args.compare_cuda_tf32:
-        configurations = {
-            "cuda-tf32-on": {"provider": "cuda", "cuda_tf32": True},
-            "cuda-tf32-off": {"provider": "cuda", "cuda_tf32": False},
-        }
-        matches = (
-            ("idle", "cuda-tf32-on"), ("idle", "cuda-tf32-off"),
-            ("tracking", "cuda-tf32-off"), ("tracking", "cuda-tf32-on"),
-        )
     single_round = args.pilot or args.compare_cuda_tf32
     rounds = (1,) if single_round else (*CALIBRATION, *HOLDOUT)
-    schedule = [
-        (round_number, condition, variant)
-        for round_number in rounds
-        for condition, variant in (matches if round_number % 2 else reversed(matches))
-    ]
+    requested_tf32 = {"on": True, "off": False}.get(args.cuda_tf32)
+    configurations, schedule = replay_plan(
+        providers, requested_tf32, rounds, compare_cuda_tf32=args.compare_cuda_tf32,
+    )
     gpu = None
     if {"cuda", "tensorrt"}.intersection(providers):
         try:

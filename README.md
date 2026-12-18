@@ -5,8 +5,8 @@ images from a camera topic, runs the model with ONNX Runtime, and publishes
 the model's first output on a result topic.
 
 Benchmark reports break down inference and ROS processing time. Frame traces
-track each image through to the results subscriber and count lost frames and
-deadline misses. [Benchmark report guide](#read-a-benchmark-report)
+track each image through to the results subscriber and count subscriber
+deadline misses, including lost frames. [Benchmark report guide](#read-a-benchmark-report)
 
 Use an existing ONNX file or export a trained NN-Dataset model with its
 preprocessing settings and check the export against PyTorch. Benchmarks can
@@ -24,7 +24,7 @@ frames at about 30 Hz over 3.97 seconds. [AirNet Docker CUDA report](stats/AirNe
 
 | Metric | Result |
 | --- | ---: |
-| Host-side ONNX Runtime call, p99 / maximum | 0.511 / 0.579 ms |
+| Inference p99 / maximum | 0.511 / 0.579 ms |
 | Synthetic image stamp to result publication, p99 / maximum | 5.049 / 5.664 ms |
 | Source-to-publication deadline misses at 33 ms | 0 of 120 measured frames |
 
@@ -63,8 +63,8 @@ MODEL="$PWD/_work/onnx/cifar-10/AirNet.onnx"
 )
 ```
 
-Check the `ONNX Runtime provider` line and the 33 ms subscriber miss count
-printed by each demo. For the full comparison, follow the
+Check the `ONNX Runtime provider` line and the 33 ms subscriber deadline
+miss count printed by each demo. For the full comparison, follow the
 [paired replay commands](#compare-cpu-and-cuda-delivery-under-load) and set
 `VIDEO` to a recording with at least 480 decodable frames. The archived run
 used `vtest.avi`, identified in its [protocol](stats/AirNet/openvino-tensorrt-delivery/protocol.json).
@@ -93,11 +93,10 @@ docker run --rm --init --network none \
 
 The demo publishes 160×120 `rgb8` images at 30 Hz. It skips five startup
 frames, runs ten warm-up inferences, and measures 120 inferences. The
-console shows a sample ROS result, inference p99, and p99 from the synthetic
-image stamp to the diagnostic subscriber callback. Each run saves logs and
-JSON reports in a new `nn-bot-results/run-*` directory. The trace summary
-counts 33 ms deadline misses between the first and last measured inference
-timestamps in `deadline_missed_frames`.
+console shows a sample ROS result, inference p99, and subscriber p99. Each
+run saves logs and JSON reports in a new `nn-bot-results/run-*` directory.
+The trace summary counts 33 ms subscriber deadline misses between the first
+and last measured inference timestamps in `deadline_missed_frames`.
 
 #### Run the demo on an NVIDIA GPU
 
@@ -121,8 +120,8 @@ The CUDA target includes ONNX Runtime GPU and its CUDA dependencies. The
 demo runs with `--onnx-provider cuda`, which requires the CUDA provider and
 disables CPU fallback for graph placement. Check `onnxruntime_provider` for
 `CUDAExecutionProvider` in the AirNet report. ROS message handling and
-preprocessing run on the CPU. Inference timing measures the host-side ONNX
-Runtime call.
+preprocessing run on the CPU. Inference p99 comes from the host-side ONNX
+Runtime call timings.
 
 #### Run the demo with TensorRT
 
@@ -188,13 +187,12 @@ container resource limits, network mode, input rate, and ONNX Runtime
 settings. Rebuilding the same tag can pull in newer dependencies.
 [Docker image digests](https://docs.docker.com/dhi/explore/security-concepts/digests/)
 
-Report p99 and maximum latency for the ONNX Runtime call and the
-image-stamp-to-subscriber path, along with counts of late and missing
-results. Check the raw receipt log for duplicate frame keys to verify one
-result per input. To measure Docker's effect, compare native and container
-runs with the same host, software versions, input, and CPU allocation. For
-robot-level timing, use the target hardware, camera, network, and normal
-workload.
+Report inference p99 and subscriber p99, the maximum latency for each, and
+the counts of late and missing results. Check the raw receipt log for
+duplicate frame keys to verify one result per input. To measure Docker's
+effect, compare native and container runs with the same host, software
+versions, input, and CPU allocation. For robot-level timing, use the
+target hardware, camera, network, and normal workload.
 [Benchmark report fields](#read-a-benchmark-report)
 
 ### Install the VM tools on the workstation
@@ -575,12 +573,12 @@ accuracy on labeled images from the target camera.
 
 | Field | What it measures in frame mode |
 | --- | --- |
-| `onnxruntime_latency_ns` | Host time for `session.run()`. With CUDA I/O binding it covers binding, transfers, and inference. |
+| `onnxruntime_latency_ns` | Host time for `session.run()`. Its `p99` is the inference p99. With CUDA I/O binding the timing covers binding, transfers, and inference. |
 | `latency_ns` | From the start of image conversion until the node publishes the result. |
 | `callback_latency_ns` | From the start of the callback until the node publishes. |
 | `end_to_end_latency_ns` | From the image header timestamp until the node publishes. |
 | `source_to_callback_latency_ns` | From the image header timestamp until the inference callback starts. |
-| `camera_to_consumer_latency_ns` | From the image header timestamp until the listener gets the result. Find this in the trace summary. |
+| `camera_to_consumer_latency_ns` | From the image header timestamp to the subscriber callback. Its `p99` is the subscriber p99. Find it in the trace summary. |
 
 Header-based timings require timestamps in a common clock domain. To measure
 from physical capture to the subscriber, verify that the camera driver stamps
@@ -591,16 +589,17 @@ The default deadline is 33 ms. In the ROS report, `deadline_missed_frames`
 counts measured pipeline times over the deadline.
 `source_to_publish_deadline_missed_frames` uses the image header timestamp as
 the start and result publication as the end. In the trace summary,
-`deadline_missed_frames` counts both late and missing receipts in the selected
-source window. Subscriber latency is calculated from the earliest receipt for
-each matched frame key.
+`deadline_missed_frames` counts subscriber deadline misses in the selected
+source window, including late and missing results. Subscriber latency uses
+the earliest receipt for each matched frame key.
 
 Check `measurement_conditions_valid` before comparing runs. If false, see
 `error_message` and `measurement_quality_errors`. With an expected rate, the
 node estimates drops from gaps in image timestamps. It allows up to 0.5%
 estimated loss and requires at least 95% of the expected wall-clock rate.
-It also checks clocks, CPU and GPU conditions, warm-up, and node-side p99
-against the deadline. Use the trace for subscriber delivery and miss counts.
+It also checks clocks, CPU and GPU conditions, warm-up, and whether inference
+p99 and source-to-publication p99 meet the deadline. Use the trace for
+subscriber p99 and subscriber deadline misses.
 
 `performance_measurement_valid` requires passing those checks, loading a
 preprocessing manifest, and running with ONNX profiling off. The ROS
@@ -673,8 +672,8 @@ placement. ONNX Runtime can still list CPU as a registered provider.
 fallback. `openvino` requires the OpenVINO CPU backend.
 [TensorRT setup](#tensorrt-setup) · [OpenVINO setup](#openvino-setup)
 
-In a MobileNetV3 benchmark with the synthetic camera set to 30 Hz, ONNX
-Runtime p99 was 13.09 ms on CPU and 1.33 ms on CUDA. The first CUDA
+In a MobileNetV3 benchmark with the synthetic camera set to 30 Hz, inference
+p99 was 13.09 ms on CPU and 1.33 ms on CUDA. The first CUDA
 run had four estimated frame drops, enough to exceed the 0.5% limit. The
 comparison uses the repeat that passed the frame-loss check. [CPU/CUDA comparison report](stats/MobileNetV3/provider-comparison/comparison-report.json)
 
@@ -784,9 +783,9 @@ printf '%s\n' "$EXPERIMENT"
 ```
 
 `fusion-comparison.json` records how many pairs were folded and the median
-p99 across repeats. Compare folded and unfused rows at the same thread count
-and optimization setting. Use the same preprocessing manifest for both
-models in ROS.
+inference p99 across repeats. Compare folded and unfused rows at the same
+thread count and optimization setting. Use the same preprocessing manifest
+for both models in ROS.
 
 ## Frame tracing and replay
 
@@ -861,11 +860,11 @@ python -m ab.bot.frame_trace summarize "$RUN_DIR/source.jsonl" "$RUN_DIR/consume
 For the unfused run, point terminal 1 at
 `"$MODEL_DIR/unfused/cifar-10/MobileNetV3.onnx"` and use a fresh `RUN_DIR` in all
 three terminals. Keep the camera, rate, deadline, and thread count the same.
-Compare `onnxruntime_latency_ns.p99` in the ROS report for inference timing,
-and `camera_to_consumer_latency_ns.p99` and `deadline_missed_frames` in the
-trace summary for delivery. The node saves its timing report after the
-configured number of inferences and keeps tracing. The trace summary uses
-the source window you selected.
+Read inference p99 from `onnxruntime_latency_ns.p99` in the ROS report. The
+trace summary gives subscriber p99 in `camera_to_consumer_latency_ns.p99`
+and subscriber deadline misses in `deadline_missed_frames`. The node saves
+its timing report after the configured number of inferences and keeps
+tracing. The trace summary uses the source window you selected.
 
 ### Compare with standalone inference
 
@@ -890,13 +889,14 @@ python -m ab.bot.standalone \
     > "$RUN_DIR/standalone.json"
 ```
 
-Compare `onnxruntime_latency_ns` across matched runs. Report the standalone
-`frame_to_result_latency_ns` and ROS `camera_to_consumer_latency_ns` with
-their respective endpoints. The ROS path includes image message handling and
-subscriber delivery. Use the same deadline and source frame window for both.
-Standalone replay processes every frame in order. Its
-`scheduled_to_result_latency_ns` also captures time spent falling behind the
-requested cadence. The ROS trace counts missing results as deadline misses.
+Compare inference p99 (`onnxruntime_latency_ns.p99`) across matched runs.
+Report the standalone `frame_to_result_latency_ns` and ROS
+`camera_to_consumer_latency_ns` with their respective endpoints. The ROS
+path includes image message handling and subscriber delivery. Use the same
+deadline and source frame window for both. Standalone replay processes every
+frame in order. Its `scheduled_to_result_latency_ns` also captures time
+spent falling behind the requested cadence. The ROS trace counts missing
+results as subscriber deadline misses.
 
 ### Trace a replay or a physical camera
 
@@ -929,15 +929,15 @@ the deadline.
 ### Compare configuration choices on held-out rounds
 
 `ab.bot.replay_selection` picks configurations from rounds 1 and 2 and
-compares them on rounds 3 and 4. One rule picks the lowest median host p99.
-The other picks the lowest deadline miss rate and breaks ties with median
-consumer p99.
+compares them on rounds 3 and 4. One rule picks the lowest median inference
+p99. The other picks the lowest subscriber deadline miss rate and breaks
+ties with median subscriber p99.
 
 For example, run folded and unfused MobileNetV3 at one and four threads
 in each round under `baseline`. Each configuration needs a run for every
 round and condition. Each run needs at least one received result for the
-selector's consumer p99. The trace summary can still count misses when every
-result is missing.
+selector's subscriber p99. The trace summary can still count subscriber
+deadline misses when every result is missing.
 
 Keep each run in a separate directory, such as `round-1-baseline-folded-t1`.
 Combine its ROS report and trace summary into `result.json` with the run's
@@ -1012,9 +1012,9 @@ publication. The tracker adds perception load on the workstation. Use the
 robot's actual workload when you repeat the experiment on hardware.
 
 `protocol.json` lists the inputs and settings. Each trial keeps its commands,
-ROS report, and raw traces. In `result.json`, host-side ONNX Runtime p99
-covers completed inferences in the scored window. The miss count includes
-late results and frames whose results never arrived. `comparison.json`
+ROS report, and raw traces. In `result.json`, inference p99 covers completed
+inferences in the scored window. Subscriber deadline misses include late
+results and frames whose results never arrived. `comparison.json`
 applies both selection rules to the first three rounds and uses the last
 three to show how each provider performed with the tracker on and off.
 
@@ -1079,8 +1079,9 @@ taskset -c 0-3 python -m ab.bot.replay_benchmark \
 ```
 
 The paired replay runs both precision settings with the tracker off and on.
-`comparison.json` reports inference p99, subscriber p99, and 33 ms misses
-for each trial. Record other GPU workloads alongside the timings.
+`comparison.json` reports inference p99, subscriber p99, and 33 ms subscriber
+deadline misses for each trial. Record other GPU workloads alongside the
+timings.
 
 ## Run in the background
 

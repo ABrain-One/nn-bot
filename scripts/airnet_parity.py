@@ -71,23 +71,11 @@ def compare_outputs(outputs, reference):
     }
 
 
-def main():
+def prepare_reference(args, manifest, manifest_path, input_path):
     import torch
     import torchvision
     from ab.nn.nn import AirNet
 
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", type=Path, required=True)
-    parser.add_argument("--checkpoint-dir", type=Path, required=True)
-    parser.add_argument("--cifar-root", type=Path, required=True)
-    parser.add_argument("--video", type=Path, required=True)
-    parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--provider-python", nargs=2, action="append", default=[])
-    args = parser.parse_args()
-    environments = inference_environments(parser, PROVIDERS, args.provider_python)
-    manifest, manifest_path = model_preprocessing(args.model)
-    if manifest_path is None:
-        parser.error("The AirNet ONNX model needs its preprocessing manifest")
     metadata_path = args.checkpoint_dir / "all_models.json"
     checkpoint_path = args.checkpoint_dir / "AirNet.pth"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))["AirNet"]
@@ -111,7 +99,6 @@ def main():
         raise ValueError("PyTorch reference contains non-finite logits")
 
     args.output.mkdir(parents=True)
-    input_path = args.output / "inputs.npy"
     np.save(input_path, tensors)
     np.save(args.output / "pytorch.npy", reference)
     report = {
@@ -132,41 +119,73 @@ def main():
         },
         "backends": {},
     }
+    return reference, report
+
+
+def compare_backend(mode, output_path, reference, sample_indices):
+    with np.load(output_path) as outputs:
+        provider = str(outputs["provider"])
+        if provider != ONNX_PROVIDER_BY_MODE[mode]:
+            raise ValueError(f"{mode} activated {provider}")
+        version = str(outputs["version"])
+        logits = outputs["outputs"]
+    if logits.shape != reference.shape:
+        raise ValueError(f"{mode} returned {logits.shape}; expected {reference.shape}")
+
+    start = 0
+    metrics = {}
+    for group, indices in sample_indices.items():
+        end = start + len(indices)
+        metrics[group] = compare_outputs(logits[start:end], reference[start:end])
+        start = end
+    passed = all(
+        row["images"] == row["images_within_tolerance"] == row["top1_matches"]
+        for row in metrics.values()
+    )
+    return {"provider": provider, "onnxruntime_version": version, "passed": passed, "groups": metrics}
+
+
+def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    parser = argparse.ArgumentParser(description=__doc__)
+    if argv and argv[0] == "--worker":
+        parser.prog += " --worker"
+        parser.add_argument("provider", choices=PROVIDERS)
+        parser.add_argument("model", type=Path)
+        parser.add_argument("inputs", type=Path)
+        parser.add_argument("output", type=Path)
+        args = parser.parse_args(argv[1:])
+        run_backend(args.provider, args.model, args.inputs, args.output)
+        return 0
+
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--checkpoint-dir", type=Path, required=True)
+    parser.add_argument("--cifar-root", type=Path, required=True)
+    parser.add_argument("--video", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--provider-python", nargs=2, action="append", default=[])
+    args = parser.parse_args(argv)
+    environments = inference_environments(parser, PROVIDERS, args.provider_python)
+    manifest, manifest_path = model_preprocessing(args.model)
+    if manifest_path is None:
+        parser.error("The AirNet ONNX model needs its preprocessing manifest")
+
+    input_path = args.output / "inputs.npy"
+    reference, report = prepare_reference(args, manifest, manifest_path, input_path)
+    sample_indices = report["protocol"]["sample_indices_zero_based"]
     for mode, environment in environments.items():
         output_path = args.output / f"{mode}.npz"
         subprocess.run([
             environment["python"], "-m", "scripts.airnet_parity", "--worker",
             mode, str(args.model), str(input_path), str(output_path),
         ], check=True)
-        with np.load(output_path) as outputs:
-            provider = str(outputs["provider"])
-            if provider != ONNX_PROVIDER_BY_MODE[mode]:
-                raise ValueError(f"{mode} activated {provider}")
-            logits = outputs["outputs"]
-            if logits.shape != reference.shape:
-                raise ValueError(f"{mode} returned {logits.shape}; expected {reference.shape}")
-            offset = 0
-            metrics = {}
-            for name, samples in groups.items():
-                span = slice(offset, offset + len(samples))
-                metrics[name] = compare_outputs(logits[span], reference[span])
-                offset += len(samples)
-            passed = all(
-                row["images"] == row["images_within_tolerance"] == row["top1_matches"]
-                for row in metrics.values()
-            )
-            report["backends"][mode] = {
-                "provider": provider, "onnxruntime_version": str(outputs["version"]),
-                "passed": passed, "groups": metrics,
-            }
-            print(f"{mode}: {'pass' if passed else 'fail'}", flush=True)
+        result = compare_backend(mode, output_path, reference, sample_indices)
+        report["backends"][mode] = result
+        print(f"{mode}: {'pass' if result['passed'] else 'fail'}", flush=True)
 
     (args.output / "report.json").write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
     return int(not all(item["passed"] for item in report["backends"].values()))
 
 
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["--worker"]:
-        run_backend(*sys.argv[2:])
-    else:
-        raise SystemExit(main())
+    raise SystemExit(main())
