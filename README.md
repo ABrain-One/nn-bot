@@ -1018,6 +1018,11 @@ results and frames whose results never arrived. `comparison.json`
 applies both selection rules to the first three rounds and uses the last
 three to show how each provider performed with the tracker on and off.
 
+The runner continues after a failed trial and records the reason and any
+available delivery counts in `failures.json`. A run with failed trials
+exits with status 1. `comparison.json` requires all scheduled trials to
+complete. The trial directories keep the traces for inspection.
+
 In the AirNet workstation study, both selection rules picked CUDA. In the
 held-out rounds with tracking, CPU missed 99 of 720 source frames and CUDA
 missed 1 of 720. Every missed frame was lost before the inference callback.

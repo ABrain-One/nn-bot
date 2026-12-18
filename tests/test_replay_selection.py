@@ -191,3 +191,57 @@ def test_replay_rejects_mismatched_cuda_tf32_report(tmp_path, monkeypatch):
     })
     with pytest.raises(ValueError, match="requested CUDA TF32 False, node reported True"):
         benchmark.score_run(tmp_path, 1, "idle", "cuda", threads=4, cuda_tf32=False)
+
+
+def test_replay_keeps_delivery_counts_and_continues_after_failed_trials(replay_cli, monkeypatch):
+    from ab.bot.frame_trace import write_observation
+
+    benchmark, output, argv = replay_cli
+    monkeypatch.setattr(sys, "argv", [*argv, "--compare-cuda-tf32"])
+    attempted = []
+
+    def replay(root, video, model, manifest, round_number, condition, provider, threads, **options):
+        variant = options["variant"]
+        attempted.append((condition, variant))
+        run = root / f"round-{round_number}-{condition}-{variant}"
+        run.mkdir()
+        if len(attempted) == 1:
+            source_keys = [
+                ("camera", index * 33_333_333) for index in range(1, benchmark.REPLAY_FRAMES + 1)
+            ]
+            with (run / "source.jsonl").open("w") as stream:
+                for index, key in enumerate(source_keys, start=1):
+                    write_observation(stream, key, frame_number=index)
+            first = benchmark.FIRST_SCORED_FRAME - 1
+            scored_keys = source_keys[first:first + 2]
+            with (
+                (run / "inference.jsonl").open("w") as inference,
+                (run / "subscriber.jsonl").open("w") as subscriber,
+            ):
+                for key, latency in zip(scored_keys, (1_000_000, 40_000_000), strict=True):
+                    write_observation(inference, key, stage="arrival")
+                    write_observation(inference, key, stage="publish")
+                    write_observation(subscriber, key, received_ns=key[1] + latency)
+            return benchmark.score_run(run, round_number, condition, provider, threads, variant=variant)
+        if len(attempted) == 2:
+            raise RuntimeError("Camera did not start")
+        benchmark.write_json(run / "result.json", {"directory": run.name})
+        return {"directory": run.name}
+
+    monkeypatch.setattr(benchmark, "run_replay", replay)
+    assert benchmark.main() == 1
+    assert len(attempted) == 4
+    failures = json.loads((output / "failures.json").read_text())["failed_trials"]
+    assert len(failures) == 2
+    traced, startup = failures
+    assert traced["variant"] == "cuda-tf32-on"
+    assert "expected one timing report" in traced["error"]
+    assert traced["delivery"] == {
+        "source_frames": 240, "received_frames": 2, "missing_frames": 238,
+        "late_received_frames": 1, "deadline_missed_frames": 239,
+    }
+    assert (output / traced["directory"] / "replay-to-subscriber.json").is_file()
+    assert startup["error"] == "Camera did not start"
+    assert startup["delivery"] is None
+    assert (output / "round-1-tracking-cuda-tf32-on" / "result.json").is_file()
+    assert not (output / "comparison.json").exists()

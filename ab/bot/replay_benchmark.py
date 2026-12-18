@@ -257,6 +257,23 @@ def compare_cuda_tf32(runs):
     return {"deadline_ms": DEADLINE_MS, "trials": results}
 
 
+def describe_failed_trial(run, round_number, condition, variant, error):
+    failure = {
+        "round": round_number, "condition": condition, "variant": variant,
+        "directory": run.name, "error": str(error), "delivery": None,
+    }
+    trace_path = run / "replay-to-subscriber.json"
+    if trace_path.is_file():
+        trace = json.loads(trace_path.read_text(encoding="utf-8"))
+        failure["delivery"] = {
+            key: trace[key] for key in (
+                "source_frames", "received_frames", "missing_frames", "late_received_frames",
+                "deadline_missed_frames",
+            )
+        }
+    return failure
+
+
 def inference_environments(parser, providers, overrides):
     interpreters = dict.fromkeys(providers, sys.executable)
     configured = set()
@@ -428,21 +445,37 @@ def main():
         "schedule": schedule,
     })
     runs = []
+    failures = []
+    failure_report = root / "failures.json"
     for round_number, condition, variant in schedule:
         configuration = configurations[variant]
         provider = configuration["provider"]
-        runs.append(run_replay(
-            root, video, model, manifest, round_number, condition, provider, args.threads,
-            inference_python=environments[provider]["python"],
-            first_scored_frame=args.first_scored_frame, cuda_tf32=configuration["cuda_tf32"],
-            variant=variant,
-        ))
+        try:
+            record = run_replay(
+                root, video, model, manifest, round_number, condition, provider, args.threads,
+                inference_python=environments[provider]["python"],
+                first_scored_frame=args.first_scored_frame, cuda_tf32=configuration["cuda_tf32"],
+                variant=variant,
+            )
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            run = root / f"round-{round_number}-{condition}-{variant}"
+            failures.append(describe_failed_trial(run, round_number, condition, variant, error))
+            temporary_report = failure_report.with_suffix(".tmp")
+            write_json(temporary_report, {"failed_trials": failures})
+            temporary_report.replace(failure_report)
+            print(f"{run.name} failed: {error}", file=sys.stderr, flush=True)
+        else:
+            runs.append(record)
         sleep(1)
+    if failures:
+        print(f"{len(failures)} of {len(schedule)} trials failed. See {failure_report}", file=sys.stderr)
+        return 1
     if args.compare_cuda_tf32:
         write_json(root / "comparison.json", compare_cuda_tf32(runs))
     elif not args.pilot:
         write_json(root / "comparison.json", compare(runs))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
