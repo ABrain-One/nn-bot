@@ -1,12 +1,14 @@
 # AirNet output agreement across inference backends
 
-On 16 December 2026, we compared AirNet's ONNX outputs with the original
-PyTorch CPU checkpoint on the workstation used for the replay pilot. The
-comparison used 100 CIFAR-10 test images (the first ten per class in test-set
-order) and 24 frames from OpenCV's `vtest.avi` (frames 0, 20, …, 460). We
-preprocessed each image once with the NN-Bot manifest and passed the same
-FP32 tensor to each backend at batch size one. This measures output
-agreement on a fixed sample. [OpenCV sample video](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi)
+On 16 December 2026, we ran NN-Dataset's epoch-50 AirNet checkpoint in
+PyTorch on CPU as the reference for the ONNX outputs. We used the first ten
+test images per CIFAR-10 class in test-set order and 24 frames from
+OpenCV's `vtest.avi` (frames 0, 20, …, 460). We preprocessed each image
+once with the NN-Bot manifest and passed the same FP32 tensor to each
+backend at batch size one.
+[CIFAR-10 dataset](https://www.cs.toronto.edu/~kriz/cifar.html) ·
+[Krizhevsky's 2009 technical report](https://www.cs.toronto.edu/~kriz/learning-features-2009-TR.pdf) ·
+[OpenCV sample video](https://github.com/opencv/opencv/blob/4.x/samples/data/vtest.avi)
 
 A sample passes the numerical check when every logit differs from its
 PyTorch reference by at most `1e-4 + 1e-3 × abs(reference)`. We also record
