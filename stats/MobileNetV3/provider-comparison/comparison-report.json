@@ -16,7 +16,8 @@
     "profiling_enabled_for_timing_runs": false
   },
   "cpu_run": {
-    "record": "cpu/MobileNetV3/robot_cifar-10_guest-MS-7E27.json",
+    "record": "../robot_cifar-10_guest-MS-7E27.json",
+    "backend_report_key": "provider-comparison/cpu",
     "valid": true,
     "execution_mode": "cpu",
     "requested_providers": [
@@ -74,7 +75,8 @@
     "error_message": null
   },
   "cuda_valid_run": {
-    "record": "cuda-repeat-2/MobileNetV3/robot_cifar-10_guest-MS-7E27.json",
+    "record": "../robot_cifar-10_guest-MS-7E27.json",
+    "backend_report_key": "provider-comparison/cuda-repeat-2",
     "valid": true,
     "execution_mode": "cuda",
     "requested_providers": [
@@ -133,7 +135,8 @@
     "error_message": null
   },
   "cuda_initial_invalid_run": {
-    "record": "cuda/MobileNetV3/robot_cifar-10_guest-MS-7E27.json",
+    "record": "../robot_cifar-10_guest-MS-7E27.json",
+    "backend_report_key": "provider-comparison/cuda",
     "valid": false,
     "execution_mode": "cuda",
     "requested_providers": [
@@ -195,7 +198,8 @@
     "error_message": "CUDA is not available to PyTorch; 4 estimated synthetic camera frame(s) were dropped (0.778%; tolerance 0.500%); 4 estimated synthetic camera frame(s) exceeded the 0.500% loss tolerance"
   },
   "cuda_diagnostic": {
-    "record": "cuda-diagnostic/MobileNetV3/robot_cifar-10_guest-MS-7E27.json",
+    "record": "../robot_cifar-10_guest-MS-7E27.json",
+    "backend_report_key": "provider-comparison/cuda-diagnostic",
     "trace": "cuda-diagnostic/MobileNetV3/onnxruntime_profile_20261122T150416_939043Z_2026-11-22_16-04-16.json",
     "node_execution_event_counts": {
       "CUDAExecutionProvider": 7755

@@ -1,6 +1,5 @@
 import unittest
 import json
-import csv
 import importlib
 import subprocess
 from pathlib import Path
@@ -11,14 +10,15 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
+from ab.bot.benchmark_report import save_benchmark_report
 from ab.bot.dataset_pipeline import (
 	_benchmark_cache_key,
 	_build_preprocessing_manifest,
 	_camera_emulator_command,
+	_find_complete_record,
 	_inference_command,
 	_inference_failure_message,
 	_inference_parameters,
-	_has_complete_record,
 	_merge_profile,
 	_replace_adaptive_avg_pools,
 	_run_model,
@@ -136,12 +136,25 @@ class DatasetPipelineTests(unittest.TestCase):
 				"output_normalization": "none",
 			}
 			report_path.write_text(json.dumps(report))
-			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			self.assertIsNone(_find_complete_record("AirNet", args, cache_key()))
 			report["benchmark_cache_key"] = cache_key()
 			report_path.write_text(json.dumps(report))
-			self.assertTrue(_has_complete_record("AirNet", args, cache_key()))
+			self.assertEqual(_find_complete_record("AirNet", args, cache_key()), report)
+			with patch.object(args, "onnx_provider", "cpu"):
+				cpu_report = {
+					**report,
+					"onnxruntime_execution_mode": "cpu",
+					"benchmark_cache_key": cache_key(),
+				}
+				save_benchmark_report(report_path, cpu_report)
+				self.assertEqual(_find_complete_record("AirNet", args, cache_key()), cpu_report)
+			saved = json.loads(report_path.read_text())
+			self.assertEqual(saved["onnxruntime_execution_mode"], "cpu")
+			self.assertEqual(saved["backend_reports"], {"auto": report, "cpu": cpu_report})
+			self.assertEqual(list(report_path.parent.iterdir()), [report_path])
+			self.assertEqual(_find_complete_record("AirNet", args, cache_key()), report)
 			for setting, value in {
-				"onnx_provider": "cpu",
+				"onnx_provider": "cuda",
 				"output_normalization": "l2",
 				"camera_rate_hz": args.camera_rate_hz + 1,
 				"deadline_ms": 40.0,
@@ -152,17 +165,17 @@ class DatasetPipelineTests(unittest.TestCase):
 			}.items():
 				with self.subTest(setting=setting):
 					with patch.object(args, setting, value):
-						self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+						self.assertIsNone(_find_complete_record("AirNet", args, cache_key()))
 			model_path.write_bytes(b"new export!")
-			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			self.assertIsNone(_find_complete_record("AirNet", args, cache_key()))
 			model_path.write_bytes(b"onnx export")
-			self.assertTrue(_has_complete_record("AirNet", args, cache_key()))
+			self.assertEqual(_find_complete_record("AirNet", args, cache_key()), report)
 			manifest_path.write_text(json.dumps({**manifest, "transform": "norm_160"}))
-			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			self.assertIsNone(_find_complete_record("AirNet", args, cache_key()))
 			manifest_path.write_text(json.dumps(manifest))
 			report.pop("onnxruntime_latency_ns")
 			report_path.write_text(json.dumps(report))
-			self.assertFalse(_has_complete_record("AirNet", args, cache_key()))
+			self.assertIsNone(_find_complete_record("AirNet", args, cache_key()))
 
 	def test_run_without_new_ros_report_cannot_reuse_old_report(self):
 		with TemporaryDirectory() as directory:
@@ -173,24 +186,23 @@ class DatasetPipelineTests(unittest.TestCase):
 			existing.parent.mkdir()
 			existing.write_text('{"valid": true}')
 			process = Mock(wait=Mock(return_value=0), poll=Mock(return_value=0))
-			with patch("ab.bot.dataset_pipeline._inference_command", return_value=["ros-node"]), patch(
-				"ab.bot.dataset_pipeline.subprocess.Popen", return_value=process,
-			):
-				outcome = _run_model(
-					root / "AirNet.onnx", "AirNet", args, _inference_parameters(args),
-					root / "new-report.json",
-				)
-			self.assertIn("without producing a new benchmark report", outcome)
-			self.assertEqual(json.loads(existing.read_text()), {"valid": True})
+			for force in (False, True):
+				with self.subTest(force=force):
+					args.force = force
+					with patch(
+						"ab.bot.dataset_pipeline._inference_command", return_value=["ros-node"]
+					), patch(
+						"ab.bot.dataset_pipeline.subprocess.Popen", return_value=process,
+					):
+						outcome = _run_model(
+							root / "AirNet.onnx", "AirNet", args, _inference_parameters(args),
+							root / "new-report.json",
+						)
+					self.assertIn("without producing a new benchmark report", outcome)
+					self.assertEqual(json.loads(existing.read_text()), {"valid": True})
 
 	def test_cli_supports_export_only(self):
 		self.assertTrue(parser().parse_args(["--model", "AirNet", "--export-only"]).export_only)
-
-	def test_nn_stat_csv_is_opt_in(self):
-		command = ["--model", "AirNet"]
-		self.assertEqual(parser().parse_args(command).nn_stat_export, "no")
-		self.assertEqual(parser().parse_args(command + ["--nn-stat-export", "yes"]).nn_stat_export, "yes")
-		self.assertEqual(parser().parse_args(command + ["--nn_stat_export", "no"]).nn_stat_export, "no")
 
 	def test_cli_configures_gpu_load_policy(self):
 		defaults = parser().parse_args(["--model", "AirNet"])
@@ -459,29 +471,11 @@ class DatasetPipelineTests(unittest.TestCase):
 					"duration_source": "session_run_only",
 				},
 			)
-			nn_stat_csv = path.with_name(f"{path.stem}_nn_stat.csv")
-			self.assertFalse(nn_stat_csv.exists())
-			args.nn_stat_export = "yes"
-			self.assertTrue(_merge_profile("AirNet", args, profile))
-			with nn_stat_csv.open(newline="", encoding="utf-8") as csv_file:
-				nn_stat_row = next(csv.DictReader(csv_file))
-			self.assertEqual(
-				{key: nn_stat_row[key] for key in (
-					"task", "dataset", "epoch", "metric", "accuracy", "nn"
-				)},
-				{
-					"task": "img-classification",
-					"dataset": "cifar-10",
-					"epoch": "50",
-					"metric": "acc",
-					"accuracy": "0.9",
-					"nn": "AirNet",
-				},
-			)
 			self.assertTrue(record["valid"])
 			self.assertEqual(
-				record["nn_stat"]["duration"], 123 / 1_000_000_000
+				record["backend_reports"]["auto"]["nn_stat"], record["nn_stat"]
 			)
+			self.assertEqual(list(path.parent.iterdir()), [path])
 
 			record["warmup_convergence"] = {"converged": False}
 			record["measurement_conditions_valid"] = True
@@ -547,21 +541,15 @@ class DatasetPipelineTests(unittest.TestCase):
 					self.assertEqual(record["onnxruntime_provider"], provider)
 					self.assertEqual(record["onnxruntime_provider_status"], status)
 					self.assertEqual(record["onnxruntime_consistency_providers"], ["CPUExecutionProvider"])
+			self.assertEqual(set(record["backend_reports"]), {"auto", "cuda", "openvino", "tensorrt"})
 			record["onnxruntime_execution_mode"] = "auto"
 			path.write_text(json.dumps(record))
 
 			record.pop("nn_stat")
 			path.write_text(json.dumps(record))
-			nn_stat_csv.unlink()
 			_write_nn_stat_exports(path, "AirNet")
 			self.assertIn("nn_stat", json.loads(path.read_text()))
-			self.assertFalse(nn_stat_csv.exists())
-			_write_nn_stat_exports(path, "AirNet", nn_stat_export="yes")
-			self.assertIn("nn_stat", json.loads(path.read_text()))
-			self.assertTrue(nn_stat_csv.is_file())
-			_write_nn_stat_exports(path, "AirNet", record, nn_stat_export="no")
-			self.assertIn("nn_stat", json.loads(path.read_text()))
-			self.assertFalse(nn_stat_csv.exists())
+			self.assertEqual(list(path.parent.iterdir()), [path])
 
 			profile["cpu_finite"] = False
 			profile["pytorch_onnx_match"] = False
@@ -576,7 +564,7 @@ class DatasetPipelineTests(unittest.TestCase):
 			self.assertFalse(_merge_profile("AirNet", args, profile))
 			record = json.loads(path.read_text())
 			self.assertIn("GPU preflight detected a busy GPU", record["error_message"])
-			self.assertFalse(nn_stat_csv.exists())
+			self.assertNotIn("nn_stat", record)
 			profile["gpu_preflight"]["busy"] = False
 			record.update({"valid": True, "synthetic_input": True, "dropped_frames": 5})
 			path.write_text(json.dumps(record))
@@ -586,7 +574,7 @@ class DatasetPipelineTests(unittest.TestCase):
 				"5 estimated synthetic camera frame(s) exceeded the 0.500% loss tolerance",
 				record["error_message"],
 			)
-			self.assertFalse(nn_stat_csv.exists())
+			self.assertNotIn("nn_stat", record)
 			record.update(
 				{
 					"valid": True,

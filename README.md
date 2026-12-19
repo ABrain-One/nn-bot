@@ -473,8 +473,9 @@ synthetic publisher.
 
 By default, the node skips 10 frames, runs 10 warm-up inferences, and measures
 500 inferences. It writes `stats/<model>/robot_<dataset>_<hostname>.json`, with
-`custom` as the default dataset label. The node keeps publishing until you
-press Ctrl+C. Set `exit_after_benchmark:=true` to stop after writing the report.
+`custom` as the default dataset label. The file groups the backend results
+for that model, dataset, and host. The node keeps publishing until you press
+Ctrl+C. Set `exit_after_benchmark:=true` to stop after writing the report.
 
 Put `<model>.preprocess.json` next to the ONNX file, or set
 `preprocessing_manifest` to point elsewhere. Without the file, the node
@@ -534,9 +535,10 @@ python -m ab.bot.dataset_pipeline --all-models --dataset cifar-10 --limit 3
 
 Rerunning the same benchmark reuses the saved report if it passed validation
 and the model hash, preprocessing manifest, and settings still match. A
-report without a cache key triggers a fresh run. Use a different
-`--results-dir` for each configuration if you want to keep both reports.
-`--force` re-exports the model and benchmarks it again in the same directory.
+report without a cache key triggers a fresh run. A new measurement updates
+the entry for that backend. Use a different `--results-dir` to retain runs
+with different settings for the same backend. `--force` re-exports the model
+and benchmarks it again in the same directory.
 With `--benchmark-repeats 3`, each round starts a new inference process for
 each model, rotates the model order, and saves reports in `benchmark-*/repeat-*/`.
 
@@ -613,54 +615,53 @@ NN-Lite's batch, height, width, channels order. The `pytorch_cpu_*` and
 `pytorch_cuda_*` fields come from the validation runs, as do the older
 `cpu_runs` and `gpu_runs` fields.
 
-### NN-Stat export
+### NN-Stat data
 
-Valid pipeline runs include `nn_stat` in the benchmark JSON. The CSV export
-defaults to `--nn-stat-export no`. Pass `--nn-stat-export yes` to write a
-companion `_nn_stat.csv` for each valid benchmark.
+Like NN-Lite, the benchmark stores backend results together in one JSON per
+model, dataset, and host in the selected results directory. The
+`backend_reports` object holds each backend's latest measurement, including
+separate entries for CUDA with TF32 disabled, CUDA I/O binding, and profiling.
+The top-level fields describe the latest write for readers of the earlier
+format. [NN-Lite report format](https://github.com/ABrain-One/nn-lite#quick-start)
 
-```bash
-python -m ab.bot.dataset_pipeline --model AirNet --dataset cifar-10 \
-    --emulate-camera --nn-stat-export yes
-```
+Each valid dataset pipeline result includes an `nn_stat` object with
+`task`, `dataset`, `epoch`, `metric`, `accuracy`, `duration`, and `nn`,
+plus the source and unit fields. For `metric=acc`, the accuracy comes from
+checkpoint metadata. The duration inside `nn_stat` is mean ONNX Runtime host
+time in seconds per image. The benchmark record's `duration` covers the ROS
+pipeline in nanoseconds.
 
-To export a CSV from a compatible report, use the same model, provider,
-and results directory. The pipeline can reuse that report without rerunning
-inference. A cached run with export disabled keeps any existing CSV for
-the report. A fresh benchmark replaces its previous output.
-
-The CSV includes `task`, `dataset`, `epoch`,
-`metric`, `accuracy`, `duration`, and `nn`, plus source and unit columns.
-For `metric=acc`, the accuracy comes from the checkpoint metadata. In the
-CSV, `duration` is mean ONNX Runtime host time in seconds per image. In the
-main JSON, `duration` covers the ROS pipeline.
-
-With the NN-Stat Python package and pandas installed, aggregate the CSV with
-`process_data`.
+With the NN-Stat Python package and pandas installed, load the embedded rows
+into `process_data`.
 
 ```python
+import json
+from pathlib import Path
+
 import pandas as pd
 from ab.stat.util.process_data import process_data
 
-aggregated = process_data(pd.read_csv(
-    "stats/AirNet/robot_cifar-10_<hostname>_nn_stat.csv"
-))
+report = json.loads(Path("stats/AirNet/robot_cifar-10_<hostname>.json").read_text())
+records = report.get("backend_reports", {"default": report})
+rows = [record["nn_stat"] for record in records.values() if "nn_stat" in record]
+aggregated = process_data(pd.DataFrame(rows))
 ```
 
 ## Benchmark controls
 
 ### Compare CPU and CUDA
 
-Use the corresponding CPU or CUDA environment and a separate results
-directory for each run. Both environments need the dataset dependencies.
+Use the corresponding CPU or CUDA environment and the same results directory
+to group both measurements in one file. Both environments need the dataset
+dependencies.
 [NN-Dataset setup](#nn-dataset-setup)
 
 ```bash
 python -m ab.bot.dataset_pipeline --model AirNet --dataset cifar-10 \
-    --emulate-camera --onnx-provider cpu --results-dir _work/provider-runs/cpu
+    --emulate-camera --onnx-provider cpu --results-dir _work/provider-runs
 
 python -m ab.bot.dataset_pipeline --model AirNet --dataset cifar-10 \
-    --emulate-camera --onnx-provider cuda --results-dir _work/provider-runs/cuda
+    --emulate-camera --onnx-provider cuda --results-dir _work/provider-runs
 ```
 
 Pick the provider with `--onnx-provider` in the pipeline, demo, or standalone
@@ -1146,5 +1147,5 @@ result received by a ROS subscriber.
 
 - [ab/bot/](ab/bot/) has the ROS nodes, export pipeline, and benchmark tools.
 - [tests/](tests/) has the unit and ROS integration tests.
-- [stats/](stats/) has saved JSON reports, NN-Stat CSVs, and provider traces.
+- [stats/](stats/) has saved JSON reports, experiment summaries, and provider traces.
   Look in `_work/` for local model exports and temporary runs.

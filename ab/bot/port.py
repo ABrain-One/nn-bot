@@ -1,6 +1,5 @@
 """ROS 2 node for running an ONNX model on a robot's image stream."""
 
-import json
 import math
 import os
 import platform
@@ -21,6 +20,7 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from sensor_msgs.msg import Image
 from std_msgs.msg import Bool, Float32MultiArray, MultiArrayDimension
 
+from ab.bot.benchmark_report import save_benchmark_report, write_benchmark_json
 from ab.bot.frame_trace import frame_key, tag_output, write_observation
 from ab.bot.inference import InferenceEngine, model_preprocessing, prepare_onnx_providers
 from ab.bot.runtime import (
@@ -1006,13 +1006,14 @@ class InferenceNode(Node):
         record["warmup_runs"] = self.warmup_runs
         record["completed_warmups"] = self.completed_warmups
         dataset = str(self.get_parameter("dataset").value)
-        output_path = self.benchmark_report_path or (
-            self.results_dir / self.model_path.stem / f"robot_{dataset}_{socket.gethostname()}.json"
-        )
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        temporary_path = output_path.with_suffix(output_path.suffix + ".tmp")
-        temporary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        temporary_path.replace(output_path)
+        if self.benchmark_report_path is not None:
+            output_path = self.benchmark_report_path
+            write_benchmark_json(output_path, record)
+        else:
+            output_path = (
+                self.results_dir / self.model_path.stem / f"robot_{dataset}_{socket.gethostname()}.json"
+            )
+            save_benchmark_report(output_path, record)
         self.get_logger().info(f"Saved {len(self.latencies_ns)}-sample benchmark to {output_path}")
 
     def finish_benchmark(self, input_shape, output_shape):

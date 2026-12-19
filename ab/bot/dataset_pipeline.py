@@ -2,7 +2,6 @@
 
 import argparse
 import ast
-import csv
 import datetime
 import gc
 import hashlib
@@ -25,6 +24,7 @@ from time import monotonic, perf_counter_ns
 
 import numpy as np
 
+from ab.bot.benchmark_report import backend_reports, save_benchmark_report
 from ab.bot.runtime import (
     CAMERA_DATA_TIMEOUT_EXIT_CODE,
     ONNX_EXECUTION_MODES,
@@ -733,35 +733,37 @@ def _benchmark_cache_key(model_path, args, inference_parameters):
     }
 
 
-def _has_complete_record(model_name, args, cache_key):
+def _find_complete_record(model_name, args, cache_key):
     path = _report_path(model_name, args)
     if not path.is_file():
-        return False
+        return None
     try:
-        record = json.loads(path.read_text(encoding="utf-8"))
+        records = backend_reports(json.loads(path.read_text(encoding="utf-8")))
         manifest_path = args.onnx_dir / args.dataset / f"{model_name}.preprocess.json"
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
-        return False
-    if not isinstance(record, dict) or record.get("benchmark_cache_key") != cache_key:
-        return False
-    inference_timing = record.get("onnxruntime_latency_ns")
-    return (
-        record.get("valid") is True
-        and record.get("dataset") == args.dataset
-        and record.get("profile_version") == 8
-        and record.get("onnxruntime_execution_mode", "auto")
-        == getattr(args, "onnx_provider", "auto")
-        and record.get("run_complete") is True
-        and record.get("performance_measurement_valid") is True
-        and record.get("inference_correctness_valid") is True
-        and record.get("preprocessing_provenance_valid") is True
-        and isinstance(inference_timing, dict)
-        and inference_timing.get("avg") is not None
-        and record.get("preprocessing") == manifest
-        and record.get("output_normalization")
-        == getattr(args, "output_normalization", "none")
-    )
+    except (OSError, ValueError):
+        return None
+    for record in records.values():
+        inference_timing = record.get("onnxruntime_latency_ns")
+        if (
+            record.get("benchmark_cache_key") == cache_key
+            and record.get("valid") is True
+            and record.get("dataset") == args.dataset
+            and record.get("profile_version") == 8
+            and record.get("onnxruntime_execution_mode", "auto")
+            == getattr(args, "onnx_provider", "auto")
+            and record.get("run_complete") is True
+            and record.get("performance_measurement_valid") is True
+            and record.get("inference_correctness_valid") is True
+            and record.get("preprocessing_provenance_valid") is True
+            and isinstance(inference_timing, dict)
+            and inference_timing.get("avg") is not None
+            and record.get("preprocessing") == manifest
+            and record.get("output_normalization")
+            == getattr(args, "output_normalization", "none")
+        ):
+            return record
+    return None
 
 
 def _measurement_quality_errors(record, ros_gpu_preflight, pytorch_gpu_preflight):
@@ -1009,9 +1011,7 @@ def _merge_profile(model_name, args, profile, *, cache_key=None, record=None):
     else:
         record["error_message"] = None
 
-    _write_nn_stat_exports(
-        path, model_name, record, nn_stat_export=getattr(args, "nn_stat_export", "no")
-    )
+    _write_nn_stat_exports(path, model_name, record)
     if not record["valid"]:
         reasons = record["inference_validation_errors"] + performance_quality_errors
         detail = "; ".join(dict.fromkeys(reasons)) or record["error_message"]
@@ -1057,37 +1057,14 @@ def _nn_stat_record(record, model_name):
     }
 
 
-def _write_nn_stat_csv(path, nn_stat_record):
-    columns = (
-        "task", "dataset", "epoch", "metric", "accuracy", "duration", "nn",
-        "accuracy_source", "duration_unit", "duration_source",
-    )
-    temporary_path = path.with_suffix(path.suffix + ".tmp")
-    with temporary_path.open("w", encoding="utf-8", newline="") as output_file:
-        writer = csv.DictWriter(output_file, fieldnames=columns)
-        writer.writeheader()
-        writer.writerow(nn_stat_record)
-    temporary_path.replace(path)
-
-
-def _write_nn_stat_exports(path, model_name, record=None, *, nn_stat_export="no"):
-    new_report = record is not None
+def _write_nn_stat_exports(path, model_name, record=None):
     if record is None:
         record = json.loads(path.read_text(encoding="utf-8"))
-    csv_path = path.with_name(f"{path.stem}_nn_stat.csv")
-    valid = record.get("valid") is True
-    if valid:
+    if record.get("valid") is True:
         record["nn_stat"] = _nn_stat_record(record, model_name)
     else:
         record.pop("nn_stat", None)
-    temporary_path = path.with_suffix(path.suffix + ".tmp")
-    temporary_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-    temporary_path.replace(path)
-    if valid and nn_stat_export == "yes":
-        _write_nn_stat_csv(csv_path, record["nn_stat"])
-    elif new_report or not valid:
-        # A new report supersedes any CSV written for the previous benchmark.
-        csv_path.unlink(missing_ok=True)
+    save_benchmark_report(path, record)
 
 
 def _inference_parameters(args):
@@ -1131,9 +1108,6 @@ def _inference_parameters(args):
 def _run_model(model_path, model_name, args, inference_parameters, run_report):
     report_path = _report_path(model_name, args)
     report_path.parent.mkdir(parents=True, exist_ok=True)
-    if args.force:
-        report_path.unlink(missing_ok=True)
-        report_path.with_name(f"{report_path.stem}_nn_stat.csv").unlink(missing_ok=True)
     params = {
         **inference_parameters,
         "model_path": model_path.resolve(),
@@ -1225,10 +1199,6 @@ def parser():
         help="Run all architectures with a matching checkpoint",
     )
     ap.add_argument("--dataset", default="cifar-10", choices=("cifar-10", "cifar-100", "mnist", "imagenette"))
-    ap.add_argument(
-        "--nn-stat-export", "--nn_stat_export", choices=("yes", "no"), default="no",
-        help="Write an NN-Stat CSV for valid benchmarks (default: no)",
-    )
     ap.add_argument("--limit", type=int, help="Maximum number of models to run with --all-models")
     ap.add_argument("--input-topic", default="/camera/image_raw")
     ap.add_argument("--output-topic", default="/nn_bot/output")
@@ -1516,10 +1486,8 @@ def main(args=None):
                 continue
             inference_parameters = _inference_parameters(args)
             cache_key = _benchmark_cache_key(model_path, args, inference_parameters)
-            if not args.force and _has_complete_record(name, args, cache_key):
-                _write_nn_stat_exports(
-                    _report_path(name, args), name, nn_stat_export=args.nn_stat_export
-                )
+            saved_record = None if args.force else _find_complete_record(name, args, cache_key)
+            if saved_record is not None:
                 print(f"[SKIP] {name}: saved report matches this benchmark")
                 completed += 1
                 continue
