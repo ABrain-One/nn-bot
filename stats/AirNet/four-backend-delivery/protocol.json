@@ -1,0 +1,382 @@
+{
+  "revision": "a6079ce31b1dbff0f96753d6e5a4e07eaddb04c7",
+  "command": [
+    "/home/pritamkadam/nn-bot/ab/bot/replay_benchmark.py",
+    "--video",
+    "/home/pritamkadam/nn-bot/_work/delivery-under-load/vtest.avi",
+    "--model",
+    "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/AirNet.onnx",
+    "--providers",
+    "cpu",
+    "openvino",
+    "cuda",
+    "tensorrt",
+    "--provider-python",
+    "cpu",
+    "/home/pritamkadam/nn-bot/.venv/bin/python",
+    "--provider-python",
+    "openvino",
+    "/tmp/nn-bot-openvino.2e46vz/venv/bin/python",
+    "--provider-python",
+    "cuda",
+    "/home/pritamkadam/nn-bot/_work/venv-cuda/bin/python",
+    "--cuda-tf32",
+    "off",
+    "--threads",
+    "4",
+    "--first-scored-frame",
+    "121",
+    "--output",
+    "/home/pritamkadam/nn-bot/nn-bot-results/airnet-four-backend-ZK0Wga/replay"
+  ],
+  "model": {
+    "path": "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/AirNet.onnx",
+    "sha256": "715a7299723b293cd40fd4b1e8de29b1f2e1af88e762d3b32eb50d07bf14b689"
+  },
+  "preprocessing_manifest": {
+    "path": "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/AirNet.preprocess.json",
+    "sha256": "4fc249eb291ad3b8bdfc999b842eed8ac9884a6f050d371be980b99c43db0c7c"
+  },
+  "video": {
+    "path": "/home/pritamkadam/nn-bot/_work/delivery-under-load/vtest.avi",
+    "sha256": "45cddc9490be69345cbdab64ca583be65987e864ca408038e648db99e10516cf"
+  },
+  "code": {
+    "inference.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/inference.py",
+      "sha256": "9b4405f548b65f689dbabac9f09d942284cf6ba5796c225f7c2be5baf3c3712f"
+    },
+    "port.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/port.py",
+      "sha256": "16874cfbc66414c46ce6dd76664ec34e5b58b640f0317aebe4d1f140beeea5f3"
+    },
+    "replay_benchmark.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/replay_benchmark.py",
+      "sha256": "e880d2cd2425c85ad481f0bf4f86c4d0808ceacac59e6c353e4d0996a8668ab8"
+    },
+    "replay_worker.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/replay_worker.py",
+      "sha256": "22bb7bba2b17c2523dbf7fe756632db41f67f7b1f412932b988f6b1b3d77ccf1"
+    },
+    "runtime.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/runtime.py",
+      "sha256": "0a6a0565afc7cf95d388e2e12a07ce159c107030d4274421e3869fdf037b1b78"
+    }
+  },
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "gpu_driver": "NVIDIA GeForce RTX 4090, 580.65.06",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "ros_domain_id": "125",
+  "onnxruntime_version": "1.23.2",
+  "opencv_version": "4.5.4",
+  "providers": [
+    "cpu",
+    "openvino",
+    "cuda",
+    "tensorrt"
+  ],
+  "configurations": {
+    "cpu": {
+      "provider": "cpu",
+      "cuda_tf32": null
+    },
+    "openvino": {
+      "provider": "openvino",
+      "cuda_tf32": null
+    },
+    "cuda": {
+      "provider": "cuda",
+      "cuda_tf32": false
+    },
+    "tensorrt": {
+      "provider": "tensorrt",
+      "cuda_tf32": null
+    }
+  },
+  "nvidia_tf32_override": null,
+  "inference_environments": {
+    "cpu": {
+      "python": "/home/pritamkadam/nn-bot/.venv/bin/python",
+      "onnxruntime_version": "1.23.2"
+    },
+    "openvino": {
+      "python": "/tmp/nn-bot-openvino.2e46vz/venv/bin/python",
+      "onnxruntime_version": "1.23.0"
+    },
+    "cuda": {
+      "python": "/home/pritamkadam/nn-bot/_work/venv-cuda/bin/python",
+      "onnxruntime_version": "1.23.2"
+    },
+    "tensorrt": {
+      "python": "/home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python",
+      "onnxruntime_version": "1.23.2"
+    }
+  },
+  "onnx_threads": 4,
+  "rate_hz": 30.0,
+  "deadline_ms": 33.0,
+  "warmup_inferences": 30,
+  "measurement_minimum_seconds": 11.333333333333334,
+  "scored_source_frames": [
+    121,
+    360
+  ],
+  "total_source_frames": 480,
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "schedule": [
+    [
+      1,
+      "idle",
+      "cpu"
+    ],
+    [
+      1,
+      "idle",
+      "openvino"
+    ],
+    [
+      1,
+      "idle",
+      "cuda"
+    ],
+    [
+      1,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      1,
+      "tracking",
+      "cpu"
+    ],
+    [
+      1,
+      "tracking",
+      "openvino"
+    ],
+    [
+      1,
+      "tracking",
+      "cuda"
+    ],
+    [
+      1,
+      "tracking",
+      "tensorrt"
+    ],
+    [
+      2,
+      "tracking",
+      "tensorrt"
+    ],
+    [
+      2,
+      "tracking",
+      "cuda"
+    ],
+    [
+      2,
+      "tracking",
+      "openvino"
+    ],
+    [
+      2,
+      "tracking",
+      "cpu"
+    ],
+    [
+      2,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      2,
+      "idle",
+      "cuda"
+    ],
+    [
+      2,
+      "idle",
+      "openvino"
+    ],
+    [
+      2,
+      "idle",
+      "cpu"
+    ],
+    [
+      3,
+      "idle",
+      "cpu"
+    ],
+    [
+      3,
+      "idle",
+      "openvino"
+    ],
+    [
+      3,
+      "idle",
+      "cuda"
+    ],
+    [
+      3,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      3,
+      "tracking",
+      "cpu"
+    ],
+    [
+      3,
+      "tracking",
+      "openvino"
+    ],
+    [
+      3,
+      "tracking",
+      "cuda"
+    ],
+    [
+      3,
+      "tracking",
+      "tensorrt"
+    ],
+    [
+      4,
+      "tracking",
+      "tensorrt"
+    ],
+    [
+      4,
+      "tracking",
+      "cuda"
+    ],
+    [
+      4,
+      "tracking",
+      "openvino"
+    ],
+    [
+      4,
+      "tracking",
+      "cpu"
+    ],
+    [
+      4,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      4,
+      "idle",
+      "cuda"
+    ],
+    [
+      4,
+      "idle",
+      "openvino"
+    ],
+    [
+      4,
+      "idle",
+      "cpu"
+    ],
+    [
+      5,
+      "idle",
+      "cpu"
+    ],
+    [
+      5,
+      "idle",
+      "openvino"
+    ],
+    [
+      5,
+      "idle",
+      "cuda"
+    ],
+    [
+      5,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      5,
+      "tracking",
+      "cpu"
+    ],
+    [
+      5,
+      "tracking",
+      "openvino"
+    ],
+    [
+      5,
+      "tracking",
+      "cuda"
+    ],
+    [
+      5,
+      "tracking",
+      "tensorrt"
+    ],
+    [
+      6,
+      "tracking",
+      "tensorrt"
+    ],
+    [
+      6,
+      "tracking",
+      "cuda"
+    ],
+    [
+      6,
+      "tracking",
+      "openvino"
+    ],
+    [
+      6,
+      "tracking",
+      "cpu"
+    ],
+    [
+      6,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      6,
+      "idle",
+      "cuda"
+    ],
+    [
+      6,
+      "idle",
+      "openvino"
+    ],
+    [
+      6,
+      "idle",
+      "cpu"
+    ]
+  ]
+}

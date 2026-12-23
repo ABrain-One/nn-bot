@@ -1042,7 +1042,9 @@ to measure accuracy.
 
 ### Compare all four inference backends
 
-[AirNet experiment protocol](stats/AirNet/four-backend-protocol.md)
+[AirNet experiment protocol](stats/AirNet/four-backend-protocol.md) ·
+[Completed 48-trial results](stats/AirNet/four-backend-delivery/README.md) ·
+[BagNet transfer check on a second clip](stats/BagNet/three-backend-delivery/README.md)
 
 From the repository root, activate the [TensorRT environment](#tensorrt-setup)
 and export its library path. The command uses the CPU, OpenVINO, and CUDA

@@ -1,0 +1,29 @@
+{
+  "title": "Street traffic.webm",
+  "source": "https://commons.wikimedia.org/wiki/File:Street_traffic.webm",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/7/70/Street_traffic.webm",
+  "credit": "Editor (YouTube)",
+  "license": "https://creativecommons.org/licenses/by/3.0/",
+  "source_sha1": "7f916030f14d84a65aa92077339f472897915fef",
+  "source_sha256": "e5facb24baf755f0c1193999d823e99f6032661ad2bdef5cc28cc1cbbfde03e2",
+  "source_frame_size": [
+    1920,
+    1080
+  ],
+  "derived": "_work/delivery-under-load/street-traffic/street-traffic-768x576.avi",
+  "derived_sha256": "b9d9c0c10c918cb6dc6e3bb05c54261d354217f2b217077a0c9fc1df0813ea29",
+  "frame_size": [
+    768,
+    576
+  ],
+  "frame_range": [
+    1,
+    480
+  ],
+  "codec": "MJPG",
+  "container_fps": 30,
+  "resize": "OpenCV INTER_AREA, preserve aspect ratio, centered with black border",
+  "opencv_version": "4.5.4",
+  "source_duration_s_from_commons": 35.004,
+  "replay_rate_hz": 30
+}

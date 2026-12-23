@@ -1,0 +1,194 @@
+{"utc": "2026-12-23T22:31:44.603212+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:31:49.639846+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:31:54.676424+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:31:59.712738+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:32:04.749770+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:32:09.787908+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:32:14.826548+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:32:19.862993+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:32:24.901101+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 53"], "compute_processes": [{"sample": "3883323, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:32:29.937266+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 53"], "compute_processes": [{"sample": "3883323, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:32:34.972660+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 53"], "compute_processes": [{"sample": "3883323, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:32:40.008735+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 655, 54"], "compute_processes": [{"sample": "3883323, [No data], 392", "campaign_process": true}]}
+{"utc": "2026-12-23T22:32:45.050590+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 65, 1163, 58"], "compute_processes": [{"sample": "3883593, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 900", "campaign_process": true}]}
+{"utc": "2026-12-23T22:32:50.086725+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3883593, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:32:55.122323+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3883593, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:33:00.157519+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 56"], "compute_processes": [{"sample": "3883593, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:33:05.192620+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 56"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:10.228379+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:15.265229+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:20.301957+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:25.338012+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:30.375143+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:35.413163+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:40.449620+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:33:45.486787+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 801, 56"], "compute_processes": [{"sample": "3884441, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:33:50.522058+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 56"], "compute_processes": [{"sample": "3884441, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:33:55.557201+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 57"], "compute_processes": [{"sample": "3884441, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:00.592268+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 57"], "compute_processes": [{"sample": "3884441, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:05.628286+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 4, 1095, 58"], "compute_processes": [{"sample": "3884718, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 832", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:10.665943+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 57"], "compute_processes": [{"sample": "3884718, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:15.700869+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 56"], "compute_processes": [{"sample": "3884718, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:20.734985+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3884718, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:25.769736+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 54"], "compute_processes": [{"sample": "3884718, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:30.805997+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 3, 1163, 53"], "compute_processes": [{"sample": "3885074, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 900", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:35.841190+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 53"], "compute_processes": [{"sample": "3885074, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:40.875439+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 52"], "compute_processes": [{"sample": "3885074, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:45.910576+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 51"], "compute_processes": [{"sample": "3885074, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:50.945577+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 6, 723, 51"], "compute_processes": [{"sample": "3885074, [No data], 460", "campaign_process": true}]}
+{"utc": "2026-12-23T22:34:55.982144+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 745, 50"], "compute_processes": [{"sample": "3885415, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 482", "campaign_process": true}]}
+{"utc": "2026-12-23T22:35:01.017185+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 745, 50"], "compute_processes": [{"sample": "3885415, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 482", "campaign_process": true}]}
+{"utc": "2026-12-23T22:35:06.051831+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 745, 49"], "compute_processes": [{"sample": "3885415, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 482", "campaign_process": true}]}
+{"utc": "2026-12-23T22:35:11.086632+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:16.123167+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:21.159650+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:26.196773+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:31.233665+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:36.269994+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:41.306833+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:46.343882+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:35:51.380999+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 767, 45"], "compute_processes": [{"sample": "3886215, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 508", "campaign_process": true}]}
+{"utc": "2026-12-23T22:35:56.417959+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 1239, 46"], "compute_processes": [{"sample": "3886215, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:01.452850+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 46"], "compute_processes": [{"sample": "3886215, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:06.489841+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 46"], "compute_processes": [{"sample": "3886215, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:11.525340+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 46"], "compute_processes": [{"sample": "3886215, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:16.561707+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 46"], "compute_processes": [{"sample": "3886532, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:21.597065+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 46"], "compute_processes": [{"sample": "3886532, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:26.632103+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 46"], "compute_processes": [{"sample": "3886532, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:31.668394+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 46"], "compute_processes": [{"sample": "3886532, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:36:36.704404+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:36:41.740823+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:36:46.777747+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:36:51.815515+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:36:56.851375+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:01.887831+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:06.923664+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:11.960518+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:16.997301+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:22.034135+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:27.070748+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:32.106919+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:37.143513+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:42.179714+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:47.216772+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:37:52.252880+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 48"], "compute_processes": [{"sample": "3887761, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:37:57.289069+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 49"], "compute_processes": [{"sample": "3887761, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:02.323440+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 49"], "compute_processes": [{"sample": "3887761, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:07.358878+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": [{"sample": "3888004, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 12", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:12.425061+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 55, 1229, 52"], "compute_processes": [{"sample": "3888004, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 966", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:17.460391+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 51"], "compute_processes": [{"sample": "3888004, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:22.495327+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 51"], "compute_processes": [{"sample": "3888004, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:27.530665+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 52"], "compute_processes": [{"sample": "3888004, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:38:32.566707+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:38:37.602257+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:38:42.638797+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:38:47.675362+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:38:52.712072+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:38:57.748575+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:39:02.785331+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:39:07.822054+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 50"], "compute_processes": []}
+{"utc": "2026-12-23T22:39:12.860533+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 741, 53"], "compute_processes": [{"sample": "3888838, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 478", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:17.895076+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 741, 53"], "compute_processes": [{"sample": "3888838, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 478", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:22.929751+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 741, 54"], "compute_processes": [{"sample": "3888838, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 478", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:27.965652+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 54"], "compute_processes": []}
+{"utc": "2026-12-23T22:39:33.000804+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 69, 1167, 56"], "compute_processes": [{"sample": "3889114, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 902", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:38.036690+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3889114, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:43.071238+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3889114, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:48.104659+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 56"], "compute_processes": [{"sample": "3889114, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:39:53.139298+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 56"], "compute_processes": []}
+{"utc": "2026-12-23T22:39:58.174601+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 67, 1179, 59"], "compute_processes": [{"sample": "3889435, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 914", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:03.210803+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 56"], "compute_processes": [{"sample": "3889435, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:08.246244+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3889435, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:13.281584+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 54"], "compute_processes": [{"sample": "3889435, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:18.316732+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 53"], "compute_processes": [{"sample": "3889756, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 12", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:23.388836+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 52"], "compute_processes": [{"sample": "3889756, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:28.426372+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 52"], "compute_processes": [{"sample": "3889756, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:33.460942+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 51"], "compute_processes": [{"sample": "3889756, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:40:38.496114+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:40:43.532286+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 48"], "compute_processes": []}
+{"utc": "2026-12-23T22:40:48.570388+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 47"], "compute_processes": []}
+{"utc": "2026-12-23T22:40:53.606936+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:40:58.643672+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:41:03.680540+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:41:08.716604+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:41:13.753914+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:41:18.790772+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 3, 1163, 48"], "compute_processes": [{"sample": "3890564, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 900", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:23.826268+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 47"], "compute_processes": [{"sample": "3890564, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:28.863097+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 47"], "compute_processes": [{"sample": "3890564, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:33.898214+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 47"], "compute_processes": [{"sample": "3890564, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:38.933553+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:41:43.969761+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 46"], "compute_processes": [{"sample": "3890862, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:49.005870+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 46"], "compute_processes": [{"sample": "3890862, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:54.042594+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 46"], "compute_processes": [{"sample": "3890862, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:41:59.077565+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:04.113739+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:09.150192+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:14.186847+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:19.224468+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:24.261147+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:29.299660+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:34.335626+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:39.372383+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:44.408735+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:49.445434+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:54.482005+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:42:59.518632+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:43:04.556548+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:43:09.598891+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:43:14.635232+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 46"], "compute_processes": [{"sample": "3892087, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:19.670017+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 47"], "compute_processes": [{"sample": "3892087, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:24.704835+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 48"], "compute_processes": [{"sample": "3892087, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:29.741396+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 737, 49"], "compute_processes": [{"sample": "3892087, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 474", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:34.777692+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 4, 1097, 49"], "compute_processes": [{"sample": "3892337, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 834", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:39.813250+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 50"], "compute_processes": [{"sample": "3892337, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:44.849387+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 50"], "compute_processes": [{"sample": "3892337, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:49.883803+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 51"], "compute_processes": [{"sample": "3892337, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:43:54.918504+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 723, 51"], "compute_processes": []}
+{"utc": "2026-12-23T22:43:59.982051+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:05.018982+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:10.055423+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:15.092053+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:20.128193+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:25.166278+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:30.203041+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 49"], "compute_processes": []}
+{"utc": "2026-12-23T22:44:35.239622+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 699, 49"], "compute_processes": [{"sample": "3893163, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 436", "campaign_process": true}]}
+{"utc": "2026-12-23T22:44:40.274924+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 52"], "compute_processes": [{"sample": "3893163, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:44:45.309633+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 53"], "compute_processes": [{"sample": "3893163, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:44:50.344373+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 805, 53"], "compute_processes": [{"sample": "3893163, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 542", "campaign_process": true}]}
+{"utc": "2026-12-23T22:44:55.379986+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 2, 849, 53"], "compute_processes": [{"sample": "3893431, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 590", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:00.417083+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 1239, 54"], "compute_processes": [{"sample": "3893431, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:05.452329+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 54"], "compute_processes": [{"sample": "3893431, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:10.487176+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3893431, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:15.522244+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3893431, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:20.556949+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 3, 1013, 56"], "compute_processes": [{"sample": "3893759, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 754", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:25.592724+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 56"], "compute_processes": [{"sample": "3893759, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:30.627947+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 55"], "compute_processes": [{"sample": "3893759, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:35.662408+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 54"], "compute_processes": [{"sample": "3893759, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:40.697096+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 54"], "compute_processes": [{"sample": "3893759, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:45.731681+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 53"], "compute_processes": [{"sample": "3894091, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:50.766275+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 52"], "compute_processes": [{"sample": "3894091, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:45:55.800844+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 52"], "compute_processes": [{"sample": "3894091, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:46:00.835784+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 51"], "compute_processes": [{"sample": "3894091, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:46:05.870722+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 48"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:10.907552+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 47"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:15.944303+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 47"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:20.981854+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 46"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:26.019901+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:31.056553+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 45"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:36.093365+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 44"], "compute_processes": []}
+{"utc": "2026-12-23T22:46:41.130079+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 275, 44"], "compute_processes": [{"sample": "3894870, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 86", "campaign_process": true}]}
+{"utc": "2026-12-23T22:46:46.170449+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 51, 1229, 49"], "compute_processes": [{"sample": "3894870, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 966", "campaign_process": true}]}
+{"utc": "2026-12-23T22:46:51.206658+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 47"], "compute_processes": [{"sample": "3894870, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:46:56.242899+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 46"], "compute_processes": [{"sample": "3894870, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:47:01.277601+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 1239, 46"], "compute_processes": [{"sample": "3894870, /home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python, 976", "campaign_process": true}]}
+{"utc": "2026-12-23T22:47:06.312325+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 801, 46"], "compute_processes": [{"sample": "3895191, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:47:11.347965+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 46"], "compute_processes": [{"sample": "3895191, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:47:16.383921+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 46"], "compute_processes": [{"sample": "3895191, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:47:21.419519+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 1, 801, 46"], "compute_processes": [{"sample": "3895191, /home/pritamkadam/nn-bot/_work/venv-cuda/bin/python, 538", "campaign_process": true}]}
+{"utc": "2026-12-23T22:47:26.454763+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:47:31.491362+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:47:36.528668+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}
+{"utc": "2026-12-23T22:47:41.566625+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:47:46.604671+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:47:51.641549+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 42"], "compute_processes": []}
+{"utc": "2026-12-23T22:47:56.677855+00:00", "gpu": ["0, NVIDIA GeForce RTX 4090, 580.65.06, 0, 255, 43"], "compute_processes": []}

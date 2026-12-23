@@ -1,0 +1,268 @@
+{
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "lowest_host_p99": {
+    "variant": "tensorrt",
+    "threads": 4,
+    "calibration": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.449106095,
+      "median_consumer_p99_ms": 5.368367399999999
+    },
+    "holdout": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 0,
+      "missing": 0,
+      "late": 0,
+      "miss_rate": 0.0,
+      "median_host_p99_ms": 0.4477009549999999,
+      "median_consumer_p99_ms": 5.149456904999999
+    },
+    "holdout_by_condition": {
+      "idle": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 0,
+        "missing": 0,
+        "late": 0,
+        "miss_rate": 0.0,
+        "median_host_p99_ms": 0.4456388999999998,
+        "median_consumer_p99_ms": 4.0817099
+      },
+      "tracking": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 0,
+        "missing": 0,
+        "late": 0,
+        "miss_rate": 0.0,
+        "median_host_p99_ms": 0.4576819099999999,
+        "median_consumer_p99_ms": 6.3643362
+      }
+    }
+  },
+  "fewest_deadline_misses": {
+    "variant": "tensorrt",
+    "threads": 4,
+    "calibration": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.449106095,
+      "median_consumer_p99_ms": 5.368367399999999
+    },
+    "holdout": {
+      "runs": 6,
+      "frames": 1440,
+      "misses": 0,
+      "missing": 0,
+      "late": 0,
+      "miss_rate": 0.0,
+      "median_host_p99_ms": 0.4477009549999999,
+      "median_consumer_p99_ms": 5.149456904999999
+    },
+    "holdout_by_condition": {
+      "idle": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 0,
+        "missing": 0,
+        "late": 0,
+        "miss_rate": 0.0,
+        "median_host_p99_ms": 0.4456388999999998,
+        "median_consumer_p99_ms": 4.0817099
+      },
+      "tracking": {
+        "runs": 3,
+        "frames": 720,
+        "misses": 0,
+        "missing": 0,
+        "late": 0,
+        "miss_rate": 0.0,
+        "median_host_p99_ms": 0.4576819099999999,
+        "median_consumer_p99_ms": 6.3643362
+      }
+    }
+  },
+  "calibration_candidates": [
+    {
+      "variant": "cpu",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 74,
+      "missing": 74,
+      "late": 0,
+      "miss_rate": 0.05138888888888889,
+      "median_host_p99_ms": 14.85409318,
+      "median_consumer_p99_ms": 20.112204445000003
+    },
+    {
+      "variant": "cuda",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.5858169999999999,
+      "median_consumer_p99_ms": 5.372815834999999
+    },
+    {
+      "variant": "openvino",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 18,
+      "missing": 18,
+      "late": 0,
+      "miss_rate": 0.0125,
+      "median_host_p99_ms": 8.578066555,
+      "median_consumer_p99_ms": 12.05287599
+    },
+    {
+      "variant": "tensorrt",
+      "threads": 4,
+      "runs": 6,
+      "frames": 1440,
+      "misses": 4,
+      "missing": 4,
+      "late": 0,
+      "miss_rate": 0.002777777777777778,
+      "median_host_p99_ms": 0.449106095,
+      "median_consumer_p99_ms": 5.368367399999999
+    }
+  ],
+  "all_candidates_on_holdout": [
+    {
+      "variant": "cpu",
+      "condition": "idle",
+      "onnxruntime_cuda_tf32": null,
+      "runs": 3,
+      "frames": 720,
+      "missing": 4,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 4,
+      "median_host_p99_ms": 12.627340299999998,
+      "median_consumer_p99_ms": 17.565456469999987,
+      "max_consumer_ms": 20.062398
+    },
+    {
+      "variant": "cuda",
+      "condition": "idle",
+      "onnxruntime_cuda_tf32": false,
+      "runs": 3,
+      "frames": 720,
+      "missing": 1,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 1,
+      "median_host_p99_ms": 0.586063,
+      "median_consumer_p99_ms": 4.499306099999999,
+      "max_consumer_ms": 4.641244
+    },
+    {
+      "variant": "openvino",
+      "condition": "idle",
+      "onnxruntime_cuda_tf32": null,
+      "runs": 3,
+      "frames": 720,
+      "missing": 5,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 5,
+      "median_host_p99_ms": 6.019819699999997,
+      "median_consumer_p99_ms": 9.41017147999999,
+      "max_consumer_ms": 12.103026
+    },
+    {
+      "variant": "tensorrt",
+      "condition": "idle",
+      "onnxruntime_cuda_tf32": null,
+      "runs": 3,
+      "frames": 720,
+      "missing": 0,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 0,
+      "median_host_p99_ms": 0.4456388999999998,
+      "median_consumer_p99_ms": 4.0817099,
+      "max_consumer_ms": 4.751799
+    },
+    {
+      "variant": "cpu",
+      "condition": "tracking",
+      "onnxruntime_cuda_tf32": null,
+      "runs": 3,
+      "frames": 720,
+      "missing": 74,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 74,
+      "median_host_p99_ms": 18.288864909999997,
+      "median_consumer_p99_ms": 22.292768499999998,
+      "max_consumer_ms": 29.915027
+    },
+    {
+      "variant": "cuda",
+      "condition": "tracking",
+      "onnxruntime_cuda_tf32": false,
+      "runs": 3,
+      "frames": 720,
+      "missing": 0,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 0,
+      "median_host_p99_ms": 0.6617341999999998,
+      "median_consumer_p99_ms": 6.919769589999998,
+      "max_consumer_ms": 7.346427
+    },
+    {
+      "variant": "openvino",
+      "condition": "tracking",
+      "onnxruntime_cuda_tf32": null,
+      "runs": 3,
+      "frames": 720,
+      "missing": 1,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 1,
+      "median_host_p99_ms": 10.022673800000002,
+      "median_consumer_p99_ms": 13.747526689999997,
+      "max_consumer_ms": 16.762489
+    },
+    {
+      "variant": "tensorrt",
+      "condition": "tracking",
+      "onnxruntime_cuda_tf32": null,
+      "runs": 3,
+      "frames": 720,
+      "missing": 0,
+      "late": 0,
+      "duplicates": 0,
+      "deadline_misses": 0,
+      "median_host_p99_ms": 0.4576819099999999,
+      "median_consumer_p99_ms": 6.3643362,
+      "max_consumer_ms": 6.622618
+    }
+  ]
+}
