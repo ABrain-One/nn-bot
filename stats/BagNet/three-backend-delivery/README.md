@@ -36,6 +36,15 @@ describes received results. Deadline counts include missing results and use
 all scored source frames. The transfer check changed the model and recording
 together, so the results describe their joint workload on this workstation.
 
+Across the three held-out tracking rounds, the deadline-miss difference was
+0 percentage points in each round. CPU's subscriber p99 exceeded TensorRT's
+by 2.47, 3.30, and 3.46 ms. With tracking off, CPU's pooled miss rate was
+0.56 percentage points lower. These are descriptive estimates from three
+pairs, too few for a finite 95% confidence interval with the median method.
+[Paired effects](analysis/paired-effects.json) ·
+[Delivery curve data](analysis/delivery-curve.csv) ·
+[BagNet delivery curve](analysis/delivery-curve.svg)
+
 [Trial data](trials.csv) includes per-trial timing, delivery stages, and node
 quality warnings. [Comparison](comparison.json) contains both selection
 results. [Protocol](protocol.json) records the inputs and execution settings.

@@ -217,9 +217,10 @@ def run_replay(
     return record
 
 
-def compare(runs):
-    report = compare_selectors(runs, CALIBRATION, HOLDOUT)
-    held_out = [row for row in runs if row["round"] in HOLDOUT]
+def compare(runs, *, holdout_rounds=HOLDOUT):
+    report = compare_selectors(runs, CALIBRATION, holdout_rounds)
+    holdout = set(report["holdout_rounds"])
+    held_out = [row for row in runs if row["round"] in holdout]
     matches = sorted({(row["condition"], row["variant"]) for row in held_out})
     report["all_candidates_on_holdout"] = []
     for condition, provider in matches:
@@ -352,6 +353,10 @@ def main():
         "--pilot", action="store_true", help="Run one round without calibration or holdout analysis",
     )
     parser.add_argument(
+        "--holdout-rounds", type=int, metavar="N",
+        help=f"Number of holdout rounds after calibration (default: {len(HOLDOUT)})",
+    )
+    parser.add_argument(
         "--providers", nargs="+", choices=tuple(ONNX_PROVIDER_BY_MODE),
         help="Two or more strict backends to compare (default: cpu cuda)",
     )
@@ -371,6 +376,15 @@ def main():
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("--threads must be positive")
+    single_round = args.pilot or args.compare_cuda_tf32
+    holdout_rounds = () if single_round else HOLDOUT
+    if args.holdout_rounds is not None:
+        if args.holdout_rounds < 1:
+            parser.error("--holdout-rounds must be positive")
+        if single_round:
+            parser.error("--holdout-rounds requires a full campaign without --pilot or --compare-cuda-tf32")
+        first_holdout = CALIBRATION[-1] + 1
+        holdout_rounds = tuple(range(first_holdout, first_holdout + args.holdout_rounds))
     last_scored_frame = args.first_scored_frame + SCORED_FRAME_COUNT - 1
     report_frames = measurement_frames(args.first_scored_frame)
     remaining_frames = REPLAY_FRAMES - args.first_scored_frame - REPORT_PADDING_FRAMES
@@ -400,8 +414,7 @@ def main():
     ros_domain = os.environ.get("ROS_DOMAIN_ID")
     if ros_domain is None:
         parser.error("Set ROS_DOMAIN_ID to an unused local domain")
-    single_round = args.pilot or args.compare_cuda_tf32
-    rounds = (1,) if single_round else (*CALIBRATION, *HOLDOUT)
+    rounds = (1,) if single_round else (*CALIBRATION, *holdout_rounds)
     requested_tf32 = {"on": True, "off": False}.get(args.cuda_tf32)
     configurations, schedule = replay_plan(
         providers, requested_tf32, rounds, compare_cuda_tf32=args.compare_cuda_tf32,
@@ -441,7 +454,7 @@ def main():
         "scored_source_frames": [args.first_scored_frame, last_scored_frame],
         "total_source_frames": REPLAY_FRAMES,
         "calibration_rounds": [] if single_round else CALIBRATION,
-        "holdout_rounds": [] if single_round else HOLDOUT,
+        "holdout_rounds": holdout_rounds,
         "schedule": schedule,
     })
     runs = []
@@ -473,7 +486,7 @@ def main():
     if args.compare_cuda_tf32:
         write_json(root / "comparison.json", compare_cuda_tf32(runs))
     elif not args.pilot:
-        write_json(root / "comparison.json", compare(runs))
+        write_json(root / "comparison.json", compare(runs, holdout_rounds=holdout_rounds))
     return 0
 
 

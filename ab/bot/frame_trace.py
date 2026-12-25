@@ -38,8 +38,7 @@ def record_receipt(stream, message, received_ns):
         write_observation(stream, key, received_ns=received_ns)
 
 
-def summarize_frames(source_rows, consumer_rows, deadline_ns, *, inference_rows=None):
-    """Count misses in source order and use the earliest receipt for each frame."""
+def _match_frame_deliveries(source_rows, consumer_rows):
     source_keys = [tuple(row["frame_key"]) for row in source_rows]
     if not source_keys or len(set(source_keys)) != len(source_keys):
         raise ValueError("Source trace must contain at least one frame and unique frame keys")
@@ -51,15 +50,30 @@ def summarize_frames(source_rows, consumer_rows, deadline_ns, *, inference_rows=
         timestamp = row["received_ns"]
         receipts[key] = min(timestamp, receipts.get(key, timestamp))
 
-    samples = []
-    late_frames = miss_streak = longest_miss_streak = 0
+    latencies = []
     for key in source_keys:
         receipt = receipts.get(key)
-        missed = receipt is None
-        if receipt is not None:
-            latency_ns = receipt - key[1]
-            if latency_ns < 0:
-                raise ValueError("Receipt precedes capture. Verify camera and consumer clocks.")
+        latency_ns = None if receipt is None else receipt - key[1]
+        if latency_ns is not None and latency_ns < 0:
+            raise ValueError("Receipt precedes capture. Verify camera and consumer clocks.")
+        latencies.append(latency_ns)
+    return source_keys, latencies
+
+
+def frame_delivery_latencies_ns(source_rows, consumer_rows):
+    """Return each frame's first delivery latency in source order, or None if missing."""
+    _, latencies = _match_frame_deliveries(source_rows, consumer_rows)
+    return latencies
+
+
+def summarize_frames(source_rows, consumer_rows, deadline_ns, *, inference_rows=None):
+    """Count misses in source order and use the earliest receipt for each frame."""
+    source_keys, latencies = _match_frame_deliveries(source_rows, consumer_rows)
+    samples = []
+    late_frames = miss_streak = longest_miss_streak = 0
+    for latency_ns in latencies:
+        missed = latency_ns is None
+        if latency_ns is not None:
             samples.append(latency_ns)
             missed = latency_ns > deadline_ns
             late_frames += int(missed)
@@ -94,7 +108,10 @@ def summarize_frames(source_rows, consumer_rows, deadline_ns, *, inference_rows=
             key = tuple(row["frame_key"])
             if key in source_window:
                 stages[row["stage"]].add(key)
-        received = receipts.keys() & source_window
+        received = {
+            key for key, latency_ns in zip(source_keys, latencies, strict=True)
+            if latency_ns is not None
+        }
         if not (received <= published <= arrived):
             raise ValueError(
                 "Frame observations are missing upstream events. Verify that the "

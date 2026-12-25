@@ -1073,6 +1073,40 @@ tolerance. The protocol records the requested setting and each CUDA trial
 records the setting reported by the running inference node.
 [AirNet output comparison](stats/AirNet/backend-parity/README.md)
 
+### Analyze paired rounds and delivery
+
+Run the analysis on a completed replay campaign. Add `--plot` in an
+environment with Matplotlib to render the SVG.
+
+```bash
+python -m ab.bot.replay_analysis nn-bot-results/airnet-four-backend \
+    --output nn-bot-results/airnet-four-backend-analysis --plot
+```
+
+The analysis reuses the calibration and holdout split in `protocol.json`.
+`paired-effects.json` reports both choices in every held-out round. Each
+difference subtracts the deadline-based choice from the inference-p99 choice.
+The pooled miss-rate difference uses total scored frames per choice and is
+reported in percentage points. The report also gives the median and range
+of individual round differences for each workload. The order-statistic
+interval estimates the median paired difference across independent rounds
+from the same workload, with at least 95% coverage. Three independent pairs
+give at most 75% coverage for a finite two-sided interval by this method.
+To collect enough pairs for a finite interval, add `--holdout-rounds 6` to
+the replay command. Both rules can select the same configuration, in which
+case the difference is zero by construction.
+[Median confidence interval method](https://mathweb.ucsd.edu/~eariasca/index_files/principles_of_statistical_analysis_free_v1.0.pdf#page=245)
+
+`delivery-curve.csv` records the number of source frames whose first result
+arrived at or before each threshold and the total number scored. A late
+result enters the curve at its arrival time, and a frame with no result stays
+in the denominator at every threshold. Each line pools held-out rounds for one
+backend and workload. For an archived campaign with `trials.csv`, pass
+`--traces RAW_REPLAY_DIR` to generate the curve alongside the paired report.
+The archived trial table alone is enough for the paired report.
+[AirNet delivery curve](stats/AirNet/four-backend-delivery/analysis/delivery-curve.svg) ·
+[BagNet delivery curve](stats/BagNet/three-backend-delivery/analysis/delivery-curve.svg)
+
 ### Compare CUDA with TF32 enabled and disabled
 
 Source ROS and activate the [CUDA environment](#cuda-setup). Use the same

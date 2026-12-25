@@ -30,6 +30,14 @@ use all scored source frames. Every held-out miss in this campaign was a
 missing result. The results describe local ROS 2 replay on this workstation
 with this clip.
 
+In the delivery curve with tracking active, CPU reached 646 of 720 source
+frames (89.72%) by 33 ms. CUDA and TensorRT each reached 720 of 720.
+The paired report records zero differences in each held-out round because
+both rules selected TensorRT.
+[Paired effects](analysis/paired-effects.json) ·
+[Delivery curve data](analysis/delivery-curve.csv) ·
+[AirNet delivery curve](analysis/delivery-curve.svg)
+
 [Trial data](trials.csv) includes per-trial provider, timing, delivery stages,
 and node quality warnings. [Comparison](comparison.json) contains the
 calibration and held-out selection results. [Protocol](protocol.json) records

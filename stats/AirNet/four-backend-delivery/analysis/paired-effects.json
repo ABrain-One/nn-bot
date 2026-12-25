@@ -1,0 +1,226 @@
+{
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "deadline_ns": 33000000,
+  "inference_choice": {
+    "variant": "tensorrt",
+    "threads": 4
+  },
+  "deadline_choice": {
+    "variant": "tensorrt",
+    "threads": 4
+  },
+  "same_configuration": true,
+  "difference_direction": "inference_choice_minus_deadline_choice",
+  "confidence_interval_method": "central_order_statistics_for_median_paired_difference",
+  "by_condition": {
+    "idle": {
+      "paired_rounds": [
+        {
+          "round": 4,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44911919999999994,
+            "subscriber_p99_ms": 4.0817099
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44911919999999994,
+            "subscriber_p99_ms": 4.0817099
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0,
+            "subscriber_p99_ms": 0.0
+          }
+        },
+        {
+          "round": 5,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.43972789999999995,
+            "subscriber_p99_ms": 3.9394982
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.43972789999999995,
+            "subscriber_p99_ms": 3.9394982
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0,
+            "subscriber_p99_ms": 0.0
+          }
+        },
+        {
+          "round": 6,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4456388999999998,
+            "subscriber_p99_ms": 4.0950693
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4456388999999998,
+            "subscriber_p99_ms": 4.0950693
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0,
+            "subscriber_p99_ms": 0.0
+          }
+        }
+      ],
+      "pooled_deadline_miss_difference_pp": 0.0,
+      "effects": {
+        "deadline_miss_rate_pp": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "same_configuration",
+            "target_coverage": 0.95
+          }
+        },
+        "inference_p99_ms": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "same_configuration",
+            "target_coverage": 0.95
+          }
+        },
+        "subscriber_p99_ms": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "same_configuration",
+            "target_coverage": 0.95
+          }
+        }
+      }
+    },
+    "tracking": {
+      "paired_rounds": [
+        {
+          "round": 4,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44628270999999986,
+            "subscriber_p99_ms": 6.485553799999998
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44628270999999986,
+            "subscriber_p99_ms": 6.485553799999998
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0,
+            "subscriber_p99_ms": 0.0
+          }
+        },
+        {
+          "round": 5,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.46272199999999963,
+            "subscriber_p99_ms": 6.203844509999999
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.46272199999999963,
+            "subscriber_p99_ms": 6.203844509999999
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0,
+            "subscriber_p99_ms": 0.0
+          }
+        },
+        {
+          "round": 6,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4576819099999999,
+            "subscriber_p99_ms": 6.3643362
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4576819099999999,
+            "subscriber_p99_ms": 6.3643362
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0,
+            "subscriber_p99_ms": 0.0
+          }
+        }
+      ],
+      "pooled_deadline_miss_difference_pp": 0.0,
+      "effects": {
+        "deadline_miss_rate_pp": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "same_configuration",
+            "target_coverage": 0.95
+          }
+        },
+        "inference_p99_ms": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "same_configuration",
+            "target_coverage": 0.95
+          }
+        },
+        "subscriber_p99_ms": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "same_configuration",
+            "target_coverage": 0.95
+          }
+        }
+      }
+    }
+  }
+}

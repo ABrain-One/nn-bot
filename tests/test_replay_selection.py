@@ -108,6 +108,39 @@ def replay_cli(tmp_path, monkeypatch):
     return benchmark, output, argv
 
 
+def test_replay_campaign_schedules_six_holdout_rounds(replay_cli, monkeypatch):
+    benchmark, output, argv = replay_cli
+    monkeypatch.setattr(sys, "argv", [*argv, "--holdout-rounds", "6"])
+    trials = []
+
+    def replay(root, video, model, manifest, round_number, condition, provider, threads, **options):
+        trials.append([round_number, condition, provider])
+        misses = round_number if provider == "cpu" else 0
+        return {
+            "variant": options["variant"], "threads": threads, "round": round_number, "condition": condition,
+            "frames": 240, "missing": misses, "late": 0, "duplicates": 0, "deadline_misses": misses,
+            "host_p99_ms": 1 if provider == "cpu" else 2, "consumer_p99_ms": 3, "consumer_max_ms": 4,
+        }
+
+    monkeypatch.setattr(benchmark, "run_replay", replay)
+
+    assert benchmark.main() == 0
+    forward = [["idle", "cpu"], ["idle", "cuda"], ["tracking", "cpu"], ["tracking", "cuda"]]
+    assert trials == [
+        [round_number, *trial]
+        for round_number in range(1, 10)
+        for trial in (forward if round_number % 2 else reversed(forward))
+    ]
+    protocol = json.loads((output / "protocol.json").read_text())
+    assert protocol["schedule"] == trials
+    comparison = json.loads((output / "comparison.json").read_text())
+    assert protocol["calibration_rounds"] == comparison["calibration_rounds"] == [1, 2, 3]
+    assert protocol["holdout_rounds"] == comparison["holdout_rounds"] == [4, 5, 6, 7, 8, 9]
+    assert comparison["lowest_host_p99"]["holdout"]["misses"] == 78
+    assert comparison["fewest_deadline_misses"]["holdout"]["misses"] == 0
+    assert all(row["runs"] == 6 for row in comparison["all_candidates_on_holdout"])
+
+
 def test_paired_replay_runs_both_tf32_settings_under_both_workloads(replay_cli, monkeypatch):
     benchmark, output, argv = replay_cli
     monkeypatch.setattr(sys, "argv", [*argv, "--compare-cuda-tf32"])

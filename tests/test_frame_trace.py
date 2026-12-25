@@ -4,7 +4,27 @@ from types import SimpleNamespace
 
 import pytest
 
-from ab.bot.frame_trace import main, record_receipt, summarize_frames, tag_output, write_observation
+from ab.bot.frame_trace import (
+    frame_delivery_latencies_ns,
+    main,
+    record_receipt,
+    summarize_frames,
+    tag_output,
+    write_observation,
+)
+
+
+def test_frame_delivery_latencies_keep_source_order_and_missing_frames():
+    source_rows = [{"frame_key": ["camera", stamp]} for stamp in (300, 100, 200)]
+    consumer_rows = [
+        {"frame_key": ["camera", 300], "received_ns": 340},
+        {"frame_key": ["other_camera", 200], "received_ns": 205},
+        {"frame_key": ["camera", 900], "received_ns": 899},
+        {"frame_key": ["camera", 300], "received_ns": 315},
+        {"frame_key": ["camera", 100], "received_ns": 100},
+    ]
+
+    assert frame_delivery_latencies_ns(iter(source_rows), iter(consumer_rows)) == [15, 0, None]
 
 
 def test_frame_trace_counts_edge_losses_and_uses_first_receipt():

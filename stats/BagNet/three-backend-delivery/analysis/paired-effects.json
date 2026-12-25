@@ -1,0 +1,232 @@
+{
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "deadline_ns": 33000000,
+  "inference_choice": {
+    "variant": "cpu",
+    "threads": 4
+  },
+  "deadline_choice": {
+    "variant": "tensorrt",
+    "threads": 4
+  },
+  "same_configuration": false,
+  "difference_direction": "inference_choice_minus_deadline_choice",
+  "confidence_interval_method": "central_order_statistics_for_median_paired_difference",
+  "by_condition": {
+    "idle": {
+      "paired_rounds": [
+        {
+          "round": 4,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 1,
+            "inference_p99_ms": 0.41496920000000004,
+            "subscriber_p99_ms": 5.416811400000001
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4483444899999999,
+            "subscriber_p99_ms": 3.623392209999999
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.4166666666666667,
+            "inference_p99_ms": -0.033375289999999835,
+            "subscriber_p99_ms": 1.793419190000002
+          }
+        },
+        {
+          "round": 5,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4321151999999999,
+            "subscriber_p99_ms": 6.100783199999991
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.43527201,
+            "subscriber_p99_ms": 3.4490236899999998
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": -0.0031568100000000654,
+            "subscriber_p99_ms": 2.651759509999991
+          }
+        },
+        {
+          "round": 6,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4175008,
+            "subscriber_p99_ms": 6.217386219999995
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 5,
+            "inference_p99_ms": 0.43665439999999994,
+            "subscriber_p99_ms": 3.4215
+          },
+          "difference": {
+            "deadline_miss_rate_pp": -2.0833333333333335,
+            "inference_p99_ms": -0.019153599999999937,
+            "subscriber_p99_ms": 2.7958862199999954
+          }
+        }
+      ],
+      "pooled_deadline_miss_difference_pp": -0.5555555555555556,
+      "effects": {
+        "deadline_miss_rate_pp": {
+          "median_difference": 0.0,
+          "observed_range": [
+            -2.0833333333333335,
+            0.4166666666666667
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "inference_p99_ms": {
+          "median_difference": -0.019153599999999937,
+          "observed_range": [
+            -0.033375289999999835,
+            -0.0031568100000000654
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "subscriber_p99_ms": {
+          "median_difference": 2.651759509999991,
+          "observed_range": [
+            1.793419190000002,
+            2.7958862199999954
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        }
+      }
+    },
+    "tracking": {
+      "paired_rounds": [
+        {
+          "round": 4,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 2.166711809999966,
+            "subscriber_p99_ms": 8.671901789999998
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4472173899999999,
+            "subscriber_p99_ms": 6.205066199999998
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 1.7194944199999662,
+            "subscriber_p99_ms": 2.4668355899999996
+          }
+        },
+        {
+          "round": 5,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4376941,
+            "subscriber_p99_ms": 9.095365809999997
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.45051669999999994,
+            "subscriber_p99_ms": 5.7947085199999995
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": -0.012822599999999962,
+            "subscriber_p99_ms": 3.3006572899999975
+          }
+        },
+        {
+          "round": 6,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44263339999999995,
+            "subscriber_p99_ms": 8.467637709999993
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44071538999999993,
+            "subscriber_p99_ms": 5.009321289999998
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 0.0019180100000000255,
+            "subscriber_p99_ms": 3.4583164199999947
+          }
+        }
+      ],
+      "pooled_deadline_miss_difference_pp": 0.0,
+      "effects": {
+        "deadline_miss_rate_pp": {
+          "median_difference": 0.0,
+          "observed_range": [
+            0.0,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "inference_p99_ms": {
+          "median_difference": 0.0019180100000000255,
+          "observed_range": [
+            -0.012822599999999962,
+            1.7194944199999662
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "subscriber_p99_ms": {
+          "median_difference": 3.3006572899999975,
+          "observed_range": [
+            2.4668355899999996,
+            3.4583164199999947
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        }
+      }
+    }
+  }
+}
