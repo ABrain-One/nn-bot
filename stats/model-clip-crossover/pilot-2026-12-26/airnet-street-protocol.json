@@ -1,0 +1,150 @@
+{
+  "revision": "9d8250b53b1d6ffae0712497b03bdc5261cf661f",
+  "command": [
+    "/home/pritamkadam/nn-bot/ab/bot/replay_benchmark.py",
+    "--video",
+    "/home/pritamkadam/nn-bot/_work/delivery-under-load/street-traffic/street-traffic-768x576.avi",
+    "--model",
+    "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/AirNet.onnx",
+    "--providers",
+    "cpu",
+    "openvino",
+    "tensorrt",
+    "--provider-python",
+    "cpu",
+    "/home/pritamkadam/nn-bot/.venv/bin/python",
+    "--provider-python",
+    "openvino",
+    "/tmp/nn-bot-openvino.2e46vz/venv/bin/python",
+    "--threads",
+    "4",
+    "--first-scored-frame",
+    "121",
+    "--pilot",
+    "--output",
+    "/home/pritamkadam/nn-bot/nn-bot-results/crossover-2026-12-26/baseline/airnet-street/replay"
+  ],
+  "model": {
+    "path": "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/AirNet.onnx",
+    "sha256": "715a7299723b293cd40fd4b1e8de29b1f2e1af88e762d3b32eb50d07bf14b689"
+  },
+  "preprocessing_manifest": {
+    "path": "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/AirNet.preprocess.json",
+    "sha256": "4fc249eb291ad3b8bdfc999b842eed8ac9884a6f050d371be980b99c43db0c7c"
+  },
+  "video": {
+    "path": "/home/pritamkadam/nn-bot/_work/delivery-under-load/street-traffic/street-traffic-768x576.avi",
+    "sha256": "b9d9c0c10c918cb6dc6e3bb05c54261d354217f2b217077a0c9fc1df0813ea29"
+  },
+  "code": {
+    "inference.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/inference.py",
+      "sha256": "9b4405f548b65f689dbabac9f09d942284cf6ba5796c225f7c2be5baf3c3712f"
+    },
+    "port.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/port.py",
+      "sha256": "16874cfbc66414c46ce6dd76664ec34e5b58b640f0317aebe4d1f140beeea5f3"
+    },
+    "replay_benchmark.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/replay_benchmark.py",
+      "sha256": "5a47273b8b1202a888d0be5e62e22ed9f8f038894256ef6df6fc10ecccbe68a5"
+    },
+    "replay_worker.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/replay_worker.py",
+      "sha256": "22bb7bba2b17c2523dbf7fe756632db41f67f7b1f412932b988f6b1b3d77ccf1"
+    },
+    "runtime.py": {
+      "path": "/home/pritamkadam/nn-bot/ab/bot/runtime.py",
+      "sha256": "0a6a0565afc7cf95d388e2e12a07ce159c107030d4274421e3869fdf037b1b78"
+    }
+  },
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "gpu_driver": "NVIDIA GeForce RTX 4090, 580.65.06",
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "ros_domain_id": "128",
+  "onnxruntime_version": "1.23.2",
+  "opencv_version": "4.5.4",
+  "providers": [
+    "cpu",
+    "openvino",
+    "tensorrt"
+  ],
+  "configurations": {
+    "cpu": {
+      "provider": "cpu",
+      "cuda_tf32": null
+    },
+    "openvino": {
+      "provider": "openvino",
+      "cuda_tf32": null
+    },
+    "tensorrt": {
+      "provider": "tensorrt",
+      "cuda_tf32": null
+    }
+  },
+  "nvidia_tf32_override": null,
+  "inference_environments": {
+    "cpu": {
+      "python": "/home/pritamkadam/nn-bot/.venv/bin/python",
+      "onnxruntime_version": "1.23.2"
+    },
+    "openvino": {
+      "python": "/tmp/nn-bot-openvino.2e46vz/venv/bin/python",
+      "onnxruntime_version": "1.23.0"
+    },
+    "tensorrt": {
+      "python": "/home/pritamkadam/nn-bot/_work/venv-tensorrt/bin/python",
+      "onnxruntime_version": "1.23.2"
+    }
+  },
+  "onnx_threads": 4,
+  "rate_hz": 30.0,
+  "deadline_ms": 33.0,
+  "warmup_inferences": 30,
+  "measurement_minimum_seconds": 11.333333333333334,
+  "scored_source_frames": [
+    121,
+    360
+  ],
+  "total_source_frames": 480,
+  "calibration_rounds": [],
+  "holdout_rounds": [],
+  "schedule": [
+    [
+      1,
+      "idle",
+      "cpu"
+    ],
+    [
+      1,
+      "idle",
+      "openvino"
+    ],
+    [
+      1,
+      "idle",
+      "tensorrt"
+    ],
+    [
+      1,
+      "tracking",
+      "cpu"
+    ],
+    [
+      1,
+      "tracking",
+      "openvino"
+    ],
+    [
+      1,
+      "tracking",
+      "tensorrt"
+    ]
+  ]
+}

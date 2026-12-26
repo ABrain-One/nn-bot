@@ -1,0 +1,16 @@
+{
+  "airnet-street": {
+    "samples": 27,
+    "samples_with_errors": 0,
+    "samples_with_external_compute": 27,
+    "gpu_utilization_percent_min": 26,
+    "gpu_utilization_percent_max": 93
+  },
+  "bagnet-vtest": {
+    "samples": 30,
+    "samples_with_errors": 0,
+    "samples_with_external_compute": 30,
+    "gpu_utilization_percent_min": 0,
+    "gpu_utilization_percent_max": 97
+  }
+}
