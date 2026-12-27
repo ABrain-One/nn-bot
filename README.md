@@ -19,6 +19,49 @@ OpenVINO on CPU, and CUDA or TensorRT on NVIDIA GPUs.
 
 ## Evaluation evidence
 
+### Does a low inference p99 predict on-time delivery?
+
+On the Ryzen 7 7800X3D and RTX 4090 workstation, the AirNet CPU trials
+with tracking had a median inference p99 of 18.29 ms. Among results that
+arrived, the median subscriber p99 was 22.29 ms. Only 646 of 720 scored
+source frames (89.72%) reached the subscriber within 33 ms. The 74 missing
+frames never reached the inference callback. Timing starts immediately
+before the replay publisher sends each image and ends at subscriber
+callback entry. [AirNet delivery curve](stats/AirNet/four-backend-delivery/analysis/delivery-curve.svg)
+
+Each study used rounds 1–3 to select backends. The table shows the choices
+and their misses over 720 scored frames with tracking in rounds 4–6.
+The difference subtracts the deadline choice's miss rate from the
+inference choice's miss rate in percentage points (pp).
+
+| Study | Inference-p99 choice | Deadline choice | Observed difference |
+| --- | --- | --- | ---: |
+| [AirNet on vtest](stats/AirNet/four-backend-delivery/README.md) | TensorRT, 0 | TensorRT, 0 | 0 pp |
+| [BagNet on street traffic, default TensorRT](stats/BagNet/three-backend-delivery/README.md) | CPU, 0 | TensorRT, 0 | 0 pp |
+| [BagNet on street traffic, TF32 disabled](stats/BagNet/tf32-off-delivery/README.md) | CPU, 0 | TensorRT, 2 | −0.28 pp |
+
+AirNet's two rules selected the same backend. BagNet's rules chose
+different backends that tied in the first session. In a separate
+[numerical check](stats/BagNet/backend-parity/README.md), default TensorRT
+matched the PyTorch top-1 class on 148/148 inputs but met the logit
+tolerance on only 8. With TF32 disabled, all three backends passed both
+checks on 148/148 inputs. We repeated the replay with that setting.
+Both tracking misses for TensorRT occurred in one held-out round.
+
+An exploratory check included every backend and both workloads in rounds
+4–6. Both p99 values were below 33 ms in every trial. Yet fewer than 99%
+of scored source frames arrived on time in [4 of 24 AirNet trials](stats/AirNet/four-backend-delivery/trials.csv),
+[1 of 18 original BagNet trials](stats/BagNet/three-backend-delivery/trials.csv)
+and [2 of 18 BagNet trials with TF32 disabled](stats/BagNet/tf32-off-delivery/trials.csv).
+Each such trial missed at least 3 of 240 frames.
+
+Latency percentiles can hide missing frames. Each study covers one
+workstation session, leaving the general advantage of either selection
+rule unresolved. The [crossover pilots](stats/model-clip-crossover/pilot-2026-12-26/README.md)
+ran under shared GPU load and establish compatibility only.
+
+### Other runs
+
 In one ROS 2 Humble Docker run on an RTX 4090, AirNet processed 120 synthetic
 frames at about 30 Hz over 3.97 seconds. [AirNet Docker CUDA report](stats/AirNet/docker-cuda/robot_cifar-10_nn-bot-docker-cuda.json)
 
@@ -1044,7 +1087,8 @@ to measure accuracy.
 
 [AirNet experiment protocol](stats/AirNet/four-backend-protocol.md) ·
 [Completed 48-trial results](stats/AirNet/four-backend-delivery/README.md) ·
-[BagNet transfer check on a second clip](stats/BagNet/three-backend-delivery/README.md)
+[BagNet transfer check on a second clip](stats/BagNet/three-backend-delivery/README.md) ·
+[BagNet replay with TF32 disabled](stats/BagNet/tf32-off-delivery/README.md)
 
 From the repository root, activate the [TensorRT environment](#tensorrt-setup)
 and export its library path. The command uses the CPU, OpenVINO, and CUDA
@@ -1084,18 +1128,12 @@ python -m ab.bot.replay_analysis nn-bot-results/airnet-four-backend \
 ```
 
 The analysis reuses the calibration and holdout split in `protocol.json`.
-`paired-effects.json` reports both choices in every held-out round. Each
-difference subtracts the deadline-based choice from the inference-p99 choice.
-The pooled miss-rate difference uses total scored frames per choice and is
-reported in percentage points. The report also gives the median and range
-of individual round differences for each workload. The order-statistic
-interval estimates the median paired difference across independent rounds
-from the same workload, with at least 95% coverage. Three independent pairs
-give at most 75% coverage for a finite two-sided interval by this method.
-To collect enough pairs for a finite interval, add `--holdout-rounds 6` to
-the replay command. Both rules can select the same configuration, in which
-case the difference is zero by construction.
-[Median confidence interval method](https://mathweb.ucsd.edu/~eariasca/index_files/principles_of_statistical_analysis_free_v1.0.pdf#page=245)
+`paired-effects.json` reports both choices in every held-out round. For
+each workload, divide each choice's total misses by its total scored frames.
+Subtract the deadline choice's rate from the inference choice's rate and
+multiply by 100. A positive difference in percentage points (pp) favors
+the deadline choice. `observed_comparison` distinguishes a shared choice
+(zero by construction) from equal observed rates for two different choices.
 
 `delivery-curve.csv` records the number of source frames whose first result
 arrived at or before each threshold and the total number scored. A late
@@ -1106,6 +1144,45 @@ backend and workload. For an archived campaign with `trials.csv`, pass
 The archived trial table alone is enough for the paired report.
 [AirNet delivery curve](stats/AirNet/four-backend-delivery/analysis/delivery-curve.svg) ·
 [BagNet delivery curve](stats/BagNet/three-backend-delivery/analysis/delivery-curve.svg)
+
+#### Uncertainty and independent sessions
+
+For **fixed calibration choices**, the pooled rate interval requires
+independently collected holdout blocks with prespecified frame counts.
+If rounds 4–5 share one session and 6–7 another, record the grouping in
+`protocol.json` as `"independent_holdout_blocks": [[4, 5], [6, 7]]`.
+Each held-out round must appear exactly once. With no declaration, the
+report gives the observed difference and withholds its interval. The
+secondary order-statistic interval estimates the **median round difference**
+under independent rounds with a common population median. Six independent
+pairs suffice for a finite 95% median interval. Increasing
+`--holdout-rounds` alone cannot establish independence.
+[Median interval method](https://mathweb.ucsd.edu/~eariasca/index_files/principles_of_statistical_analysis_free_v1.0.pdf#page=245)
+
+To estimate the performance of **selection rules**, repeat the entire
+campaign in independent sessions with the same design. Supply each raw
+or archived campaign once. Each `--independent-session` adds a session
+that you have verified is independent of the others.
+
+```bash
+python -m ab.bot.replay_analysis "$SESSION_1" \
+    --independent-session "$SESSION_2" --independent-session "$SESSION_3" \
+    --output nn-bot-results/repeated-selection
+```
+
+`session-effects.json` records the choices after fresh calibration in each
+session. Sessions where the rules agree contribute to both totals. The
+analysis checks input hashes, precision settings and schedules and rejects
+duplicate observations. Verify workload isolation and hardware separately.
+
+Both pooled analyses use a conservative 95% Hoeffding bound. Each independent
+block contributes a paired difference with range width 100 times the sum
+of its two shares of the total frame counts. The half-width in percentage
+points is `sqrt(log(40) × sum(width²) / 2)`. Frames within a block can be
+dependent. The interval is clipped to [−100, 100] pp and marked
+`uninformative` when it spans that entire range. Even ten equal-sized
+independent sessions give a half-width of 85.9 pp before clipping.
+[Hoeffding's inequality](https://gubner.ece.wisc.edu/notes/HoeffdingInequality.pdf#page=3)
 
 ### Compare CUDA with TF32 enabled and disabled
 

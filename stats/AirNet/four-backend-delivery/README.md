@@ -33,7 +33,9 @@ with this clip.
 In the delivery curve with tracking active, CPU reached 646 of 720 source
 frames (89.72%) by 33 ms. CUDA and TensorRT each reached 720 of 720.
 The paired report records zero differences in each held-out round because
-both rules selected TensorRT.
+both rules selected TensorRT. This agreement gives no comparison between
+different backends chosen by the rules. In the [BagNet follow-up](../../BagNet/tf32-off-delivery/README.md)
+the two rules chose different backends.
 [Paired effects](analysis/paired-effects.json) ·
 [Delivery curve data](analysis/delivery-curve.csv) ·
 [AirNet delivery curve](analysis/delivery-curve.svg)

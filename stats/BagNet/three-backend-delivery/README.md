@@ -5,6 +5,12 @@ and TensorRT on the same workstation as the [AirNet study](../../AirNet/four-bac
 The three-backend matrix reflects BagNet's available strict providers. Its
 CUDA-only initialization rejected operators assigned to CPU.
 
+This session used the default TensorRT precision policy. In a later
+[output check](../backend-parity/README.md), TensorRT retained top-1
+agreement but exceeded the logit tolerance on 140 of 148 inputs.
+We repeated the [36 trials with TF32 disabled](../tf32-off-delivery/README.md)
+and report those timings separately.
+
 The replay used the first 480 frames of *Street traffic.webm*, credited to
 [Editor](https://www.youtube.com/user/Editor). We resized and padded the
 frames to 768×576 and encoded the derived replay as MJPEG. The same 30 Hz
@@ -41,6 +47,8 @@ Across the three held-out tracking rounds, the deadline-miss difference was
 by 2.47, 3.30, and 3.46 ms. With tracking off, CPU's pooled miss rate was
 0.56 percentage points lower. These are descriptive estimates from three
 pairs, too few for a finite 95% confidence interval with the median method.
+They come from one session. The tracking tie cannot establish equivalence
+of the selection rules across independent sessions.
 [Paired effects](analysis/paired-effects.json) ·
 [Delivery curve data](analysis/delivery-curve.csv) ·
 [BagNet delivery curve](analysis/delivery-curve.svg)

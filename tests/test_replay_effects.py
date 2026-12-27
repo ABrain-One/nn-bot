@@ -1,6 +1,8 @@
+from math import log, sqrt
+
 import pytest
 
-from ab.bot.replay_effects import compare_paired_rounds
+from ab.bot.replay_effects import compare_paired_rounds, pooled_miss_effect
 
 
 INFERENCE = {"variant": "fast", "threads": 1}
@@ -37,7 +39,10 @@ def test_paired_effects_report_observed_differences_for_three_rounds():
     assert not report["same_configuration"]
     idle = report["by_condition"]["idle"]
     assert idle["pooled_deadline_miss_difference_pp"] == 22.5
+    assert idle["observed_comparison"] == "lower_miss_rate_for_deadline_choice"
+    assert idle["pooled_deadline_miss_difference_ci_pp"]["status"] == "independence_not_declared"
     assert report["by_condition"]["load"]["pooled_deadline_miss_difference_pp"] == 0
+    assert report["by_condition"]["load"]["observed_comparison"] == "equal_observed_miss_rates"
     assert [row["round"] for row in idle["paired_rounds"]] == [4, 5, 6]
     assert idle["paired_rounds"][0]["difference"] == {
         "deadline_miss_rate_pp": 10,
@@ -76,8 +81,11 @@ def test_identical_choice_reports_structural_equality():
     report = compare_paired_rounds([_run(INFERENCE, 4, misses=10)], [4], INFERENCE, INFERENCE)
 
     assert report["same_configuration"]
-    assert report["by_condition"]["idle"]["pooled_deadline_miss_difference_pp"] == 0
-    for effect in report["by_condition"]["idle"]["effects"].values():
+    idle = report["by_condition"]["idle"]
+    assert idle["pooled_deadline_miss_difference_pp"] == 0
+    assert idle["observed_comparison"] == "same_configuration"
+    assert idle["pooled_deadline_miss_difference_ci_pp"]["status"] == "same_configuration"
+    for effect in idle["effects"].values():
         assert effect["median_difference"] == 0
         assert effect["observed_range"] == [0, 0]
         assert effect["confidence_interval"]["status"] == "same_configuration"
@@ -93,3 +101,62 @@ def test_paired_effects_require_one_run_per_choice_round_and_condition():
         compare_paired_rounds(
             [inference, deadline, _run(INFERENCE, 1, condition="load")], [4], INFERENCE, DEADLINE,
         )
+
+
+def test_pooled_interval_weights_each_choice_by_its_own_frame_total():
+    # One double-length inference trial and one triple-length deadline trial.
+    blocks = [(20, 200, 0, 100), (0, 100, 10, 300)] + [(0, 100, 0, 100)] * 8
+    pooled = pooled_miss_effect(iter(blocks))
+    expected = 100 * (20 / 1100 - 10 / 1200)
+    assert pooled["pooled_deadline_miss_difference_pp"] == pytest.approx(expected)
+    interval = pooled["pooled_deadline_miss_difference_ci_pp"]
+    widths = [2 / 11 + 1 / 12, 1 / 11 + 3 / 12] + [1 / 11 + 1 / 12] * 8
+    squared_ranges = sum((100 * width) ** 2 for width in widths)
+    radius = sqrt(squared_ranges * log(40) / 2)
+    assert interval["status"] == "available"
+    assert interval["independent_blocks"] == 10
+    assert interval["lower"] == pytest.approx(expected - radius)
+    assert interval["upper"] == pytest.approx(expected + radius)
+
+
+def test_paired_blocks_group_dependent_rounds_and_allow_negative_effects():
+    runs = [
+        run
+        for rnd in range(4, 24)
+        for run in (_run(INFERENCE, rnd), _run(DEADLINE, rnd, misses=5))
+    ]
+    blocks = [[rnd, rnd + 1] for rnd in range(4, 24, 2)]
+    report = compare_paired_rounds(
+        runs, range(4, 24), INFERENCE, DEADLINE, independent_holdout_blocks=blocks,
+    )
+    assert report["independent_holdout_blocks"] == blocks
+    idle = report["by_condition"]["idle"]
+    assert idle["observed_comparison"] == "lower_miss_rate_for_inference_choice"
+    interval = idle["pooled_deadline_miss_difference_ci_pp"]
+    assert interval["independent_blocks"] == 10
+    assert interval["lower"] == pytest.approx(-5 - 100 * sqrt(2 * log(40) / 10))
+    assert interval["upper"] == pytest.approx(-5 + 100 * sqrt(2 * log(40) / 10))
+    median_interval = idle["effects"]["deadline_miss_rate_pp"]["confidence_interval"]
+    assert median_interval["status"] == "rounds_grouped_within_blocks"
+
+
+def test_few_identical_blocks_give_uninformative_bounds_even_with_many_frames():
+    pooled = pooled_miss_effect([(0, 1_000_000, 0, 1_000_000)] * 3)
+    assert pooled["pooled_deadline_miss_difference_ci_pp"] == {
+        "status": "uninformative", "target_coverage": 0.95, "independent_blocks": 3,
+        "method": "paired_block_hoeffding", "lower": -100, "upper": 100,
+    }
+
+
+@pytest.mark.parametrize("blocks", [[], [(0, 0, 0, 10)], [(1, 10, 11, 10)], [(-1, 10, 0, 10)]])
+def test_pooled_effect_rejects_empty_or_invalid_blocks(blocks):
+    with pytest.raises(ValueError, match="independent block"):
+        pooled_miss_effect(blocks)
+
+
+@pytest.mark.parametrize("blocks", [
+    [], [[4]], [[4], [4], [5]], [[4], [6]], [[4, 5], []], [4, 5], [[4], ["5"]], [[4], [5.0]],
+])
+def test_independent_blocks_must_partition_the_holdout(blocks):
+    with pytest.raises(ValueError, match="Independent holdout blocks"):
+        compare_paired_rounds([], [4, 5], INFERENCE, DEADLINE, independent_holdout_blocks=blocks)

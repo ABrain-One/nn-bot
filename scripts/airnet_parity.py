@@ -1,7 +1,9 @@
-"""Compare AirNet outputs against its PyTorch checkpoint on fixed images."""
+"""Compare AirNet or BagNet outputs against its PyTorch checkpoint on fixed images."""
 
 import argparse
+from importlib import import_module
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -17,20 +19,20 @@ from ab.bot.runtime import ONNX_PROVIDER_BY_MODE, preprocess_image
 
 
 PROVIDERS = ("cpu", "openvino", "cuda", "tensorrt")
+ARCHITECTURE_PROVIDERS = {
+    "AirNet": PROVIDERS,
+    "BagNet": ("cpu", "openvino", "tensorrt"),
+}
 ATOL = 1e-4
 RTOL = 1e-3
+CIFAR10_CLASSES = 10
 IMAGES_PER_CLASS = 10
 VIDEO_INDICES = tuple(range(0, 480, 20))
 THREADS = 4
 
 
-def fixed_images(cifar, video):
-    groups = {"cifar10": [], "video": []}
-    targets = np.asarray(cifar.targets)
-    for label in sorted(set(cifar.targets)):
-        indices = np.flatnonzero(targets == label)[:IMAGES_PER_CLASS]
-        groups["cifar10"].extend((int(index), cifar.data[index]) for index in indices)
-
+def fixed_video_images(video):
+    images = []
     capture = cv2.VideoCapture(str(video))
     try:
         for index in range(VIDEO_INDICES[-1] + 1):
@@ -38,9 +40,21 @@ def fixed_images(cifar, video):
             if not ok:
                 raise ValueError(f"Could not decode frame {index} of {video}")
             if index in VIDEO_INDICES:
-                groups["video"].append((index, cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
+                images.append((index, cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
     finally:
         capture.release()
+    return images
+
+
+def fixed_images(cifar, videos):
+    groups = {"cifar10": []}
+    targets = np.asarray(cifar.targets)
+    for label in range(CIFAR10_CLASSES):
+        indices = np.flatnonzero(targets == label)[:IMAGES_PER_CLASS]
+        if len(indices) != IMAGES_PER_CLASS:
+            raise ValueError(f"CIFAR-10 class {label} has fewer than {IMAGES_PER_CLASS} test images")
+        groups["cifar10"].extend((int(index), cifar.data[index]) for index in indices)
+    groups.update({name: fixed_video_images(video) for name, video in videos.items()})
     return groups
 
 
@@ -71,38 +85,48 @@ def compare_outputs(outputs, reference):
     }
 
 
-def prepare_reference(args, manifest, manifest_path, input_path):
+def prepare_reference(args, manifest, manifest_path, input_path, videos):
     import torch
     import torchvision
-    from ab.nn.nn import AirNet
 
+    architecture = import_module(f"ab.nn.nn.{args.architecture}")
     metadata_path = args.checkpoint_dir / "all_models.json"
-    checkpoint_path = args.checkpoint_dir / "AirNet.pth"
-    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))["AirNet"]
+    checkpoint_path = args.checkpoint_dir / f"{args.architecture}.pth"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))[args.architecture]
     params = metadata["prm"]
+    if metadata["dataset"] != "cifar-10":
+        raise ValueError("Fixed-image parity requires a CIFAR-10 checkpoint")
+    expected_manifest = {
+        "model": args.architecture, "dataset": metadata["dataset"], "transform": params["transform"],
+    }
+    for field, expected in expected_manifest.items():
+        if manifest.get(field) not in (None, expected):
+            raise ValueError(f"Preprocessing manifest {field} does not match the checkpoint")
     input_shape, class_count = infer_shapes(metadata["dataset"], params["transform"])
     device = torch.device("cpu")
     torch.set_num_threads(THREADS)
-    reference_model = AirNet.Net(input_shape, class_count, params, device).eval()
+    reference_model = architecture.Net(input_shape, class_count, params, device).eval()
     checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=True)
     reference_model.load_state_dict(checkpoint.get("state_dict", checkpoint), strict=True)
 
     cifar = torchvision.datasets.CIFAR10(str(args.cifar_root), train=False, download=False)
-    groups = fixed_images(cifar, args.video)
+    groups = fixed_images(cifar, videos)
     tensors = np.stack([
         preprocess_image(image, input_shape, 1 / 255, None, None, operations=manifest["operations"])
         for samples in groups.values() for _, image in samples
     ])
     with torch.inference_mode():
         reference = np.concatenate([reference_model(torch.from_numpy(tensor)).numpy() for tensor in tensors])
-    if not np.isfinite(reference).all():
-        raise ValueError("PyTorch reference contains non-finite logits")
+    if reference.shape != (len(tensors), *class_count) or not np.isfinite(reference).all():
+        raise ValueError("PyTorch reference returned non-finite logits or an unexpected output shape")
 
     args.output.mkdir(parents=True)
     np.save(input_path, tensors)
     np.save(args.output / "pytorch.npy", reference)
     report = {
         "protocol": {
+            "architecture": args.architecture,
+            "nvidia_tf32_override": os.environ.get("NVIDIA_TF32_OVERRIDE"),
             "atol": ATOL, "rtol": RTOL, "threads": THREADS, "batch_size": 1,
             "sample_indices_zero_based": {name: [index for index, _ in rows] for name, rows in groups.items()},
             "pytorch_version": torch.__version__, "torchvision_version": torchvision.__version__,
@@ -112,9 +136,9 @@ def prepare_reference(args, manifest, manifest_path, input_path):
             name: {"file": path.name, "sha256": fingerprint(path)["sha256"]}
             for name, path in {
                 "model": args.model, "preprocessing": manifest_path, "checkpoint": checkpoint_path,
-                "checkpoint_metadata": metadata_path, "architecture": Path(AirNet.__file__),
+                "checkpoint_metadata": metadata_path, "architecture": Path(architecture.__file__),
                 "cifar10": args.cifar_root / "cifar-10-batches-py" / "test_batch",
-                "video": args.video, "input_tensors": input_path, "script": Path(__file__),
+                **videos, "input_tensors": input_path, "script": Path(__file__),
             }.items()
         },
         "backends": {},
@@ -158,20 +182,26 @@ def main(argv=None):
         run_backend(args.provider, args.model, args.inputs, args.output)
         return 0
 
+    parser.add_argument("--architecture", choices=ARCHITECTURE_PROVIDERS, default="AirNet")
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--checkpoint-dir", type=Path, required=True)
     parser.add_argument("--cifar-root", type=Path, required=True)
-    parser.add_argument("--video", type=Path, required=True)
+    parser.add_argument("--video", type=Path, action="append", required=True, help="Replay clip (repeatable)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--provider-python", nargs=2, action="append", default=[])
     args = parser.parse_args(argv)
-    environments = inference_environments(parser, PROVIDERS, args.provider_python)
+    videos = {"video": args.video[0]} if len(args.video) == 1 else {
+        f"video_{path.stem}": path for path in args.video
+    }
+    if len(videos) != len(args.video):
+        parser.error("--video clips must have distinct filename stems")
+    environments = inference_environments(parser, ARCHITECTURE_PROVIDERS[args.architecture], args.provider_python)
     manifest, manifest_path = model_preprocessing(args.model)
     if manifest_path is None:
-        parser.error("The AirNet ONNX model needs its preprocessing manifest")
+        parser.error(f"The {args.architecture} ONNX model needs its preprocessing manifest")
 
     input_path = args.output / "inputs.npy"
-    reference, report = prepare_reference(args, manifest, manifest_path, input_path)
+    reference, report = prepare_reference(args, manifest, manifest_path, input_path, videos)
     sample_indices = report["protocol"]["sample_indices_zero_based"]
     for mode, environment in environments.items():
         output_path = args.output / f"{mode}.npz"

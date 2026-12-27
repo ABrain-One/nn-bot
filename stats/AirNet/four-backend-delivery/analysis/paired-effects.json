@@ -20,6 +20,9 @@
   },
   "same_configuration": true,
   "difference_direction": "inference_choice_minus_deadline_choice",
+  "estimand": "pooled_miss_rate_difference_conditional_on_calibration_choices",
+  "independent_holdout_blocks": null,
+  "median_interval_assumptions": "independent_rounds_with_a_common_population_median",
   "confidence_interval_method": "central_order_statistics_for_median_paired_difference",
   "by_condition": {
     "idle": {
@@ -86,6 +89,11 @@
         }
       ],
       "pooled_deadline_miss_difference_pp": 0.0,
+      "pooled_deadline_miss_difference_ci_pp": {
+        "status": "same_configuration",
+        "target_coverage": 0.95
+      },
+      "observed_comparison": "same_configuration",
       "effects": {
         "deadline_miss_rate_pp": {
           "median_difference": 0.0,
@@ -186,6 +194,11 @@
         }
       ],
       "pooled_deadline_miss_difference_pp": 0.0,
+      "pooled_deadline_miss_difference_ci_pp": {
+        "status": "same_configuration",
+        "target_coverage": 0.95
+      },
+      "observed_comparison": "same_configuration",
       "effects": {
         "deadline_miss_rate_pp": {
           "median_difference": 0.0,

@@ -1,0 +1,245 @@
+{
+  "calibration_rounds": [
+    1,
+    2,
+    3
+  ],
+  "holdout_rounds": [
+    4,
+    5,
+    6
+  ],
+  "deadline_ns": 33000000,
+  "inference_choice": {
+    "variant": "cpu",
+    "threads": 4
+  },
+  "deadline_choice": {
+    "variant": "tensorrt",
+    "threads": 4
+  },
+  "same_configuration": false,
+  "difference_direction": "inference_choice_minus_deadline_choice",
+  "estimand": "pooled_miss_rate_difference_conditional_on_calibration_choices",
+  "independent_holdout_blocks": null,
+  "median_interval_assumptions": "independent_rounds_with_a_common_population_median",
+  "confidence_interval_method": "central_order_statistics_for_median_paired_difference",
+  "by_condition": {
+    "idle": {
+      "paired_rounds": [
+        {
+          "round": 4,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 3,
+            "inference_p99_ms": 0.41684015999999996,
+            "subscriber_p99_ms": 6.5138244
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 1,
+            "inference_p99_ms": 0.4345812,
+            "subscriber_p99_ms": 3.4761816
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.8333333333333334,
+            "inference_p99_ms": -0.01774104000000004,
+            "subscriber_p99_ms": 3.0376428
+          }
+        },
+        {
+          "round": 5,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 163,
+            "inference_p99_ms": 0.46812591999999903,
+            "subscriber_p99_ms": 9.148457159999998
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.43310189999999993,
+            "subscriber_p99_ms": 3.5247387999999997
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 67.91666666666667,
+            "inference_p99_ms": 0.0350240199999991,
+            "subscriber_p99_ms": 5.623718359999998
+          }
+        },
+        {
+          "round": 6,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.41959229,
+            "subscriber_p99_ms": 6.35327349
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.4350506999999999,
+            "subscriber_p99_ms": 3.4198967000000002
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": -0.015458409999999922,
+            "subscriber_p99_ms": 2.93337679
+          }
+        }
+      ],
+      "pooled_deadline_miss_difference_pp": 22.916666666666668,
+      "pooled_deadline_miss_difference_ci_pp": {
+        "status": "independence_not_declared",
+        "target_coverage": 0.95
+      },
+      "observed_comparison": "lower_miss_rate_for_deadline_choice",
+      "effects": {
+        "deadline_miss_rate_pp": {
+          "median_difference": 0.8333333333333334,
+          "observed_range": [
+            0.0,
+            67.91666666666667
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "inference_p99_ms": {
+          "median_difference": -0.015458409999999922,
+          "observed_range": [
+            -0.01774104000000004,
+            0.0350240199999991
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "subscriber_p99_ms": {
+          "median_difference": 3.0376428,
+          "observed_range": [
+            2.93337679,
+            5.623718359999998
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        }
+      }
+    },
+    "tracking": {
+      "paired_rounds": [
+        {
+          "round": 4,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 3.3367812899999967,
+            "subscriber_p99_ms": 9.14504601
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.44633999999999996,
+            "subscriber_p99_ms": 6.298130099999999
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": 2.8904412899999965,
+            "subscriber_p99_ms": 2.8469159100000008
+          }
+        },
+        {
+          "round": 5,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.42323999999999984,
+            "subscriber_p99_ms": 9.154069099999997
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 2,
+            "inference_p99_ms": 0.4405378,
+            "subscriber_p99_ms": 5.8427194
+          },
+          "difference": {
+            "deadline_miss_rate_pp": -0.8333333333333334,
+            "inference_p99_ms": -0.01729780000000014,
+            "subscriber_p99_ms": 3.3113496999999974
+          }
+        },
+        {
+          "round": 6,
+          "inference_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.437791,
+            "subscriber_p99_ms": 8.5013929
+          },
+          "deadline_choice": {
+            "frames": 240,
+            "deadline_misses": 0,
+            "inference_p99_ms": 0.45593838999999997,
+            "subscriber_p99_ms": 6.231225189999997
+          },
+          "difference": {
+            "deadline_miss_rate_pp": 0.0,
+            "inference_p99_ms": -0.018147389999999985,
+            "subscriber_p99_ms": 2.2701677100000035
+          }
+        }
+      ],
+      "pooled_deadline_miss_difference_pp": -0.2777777777777778,
+      "pooled_deadline_miss_difference_ci_pp": {
+        "status": "independence_not_declared",
+        "target_coverage": 0.95
+      },
+      "observed_comparison": "lower_miss_rate_for_inference_choice",
+      "effects": {
+        "deadline_miss_rate_pp": {
+          "median_difference": 0.0,
+          "observed_range": [
+            -0.8333333333333334,
+            0.0
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "inference_p99_ms": {
+          "median_difference": -0.01729780000000014,
+          "observed_range": [
+            -0.018147389999999985,
+            2.8904412899999965
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        },
+        "subscriber_p99_ms": {
+          "median_difference": 2.8469159100000008,
+          "observed_range": [
+            2.2701677100000035,
+            3.3113496999999974
+          ],
+          "confidence_interval": {
+            "status": "insufficient_paired_rounds",
+            "target_coverage": 0.95,
+            "maximum_finite_coverage": 0.75
+          }
+        }
+      }
+    }
+  }
+}

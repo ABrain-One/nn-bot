@@ -1,0 +1,37 @@
+round,condition,variant,onnxruntime_provider,onnxruntime_cuda_tf32,threads,frames,received,missing,late,duplicates,deadline_misses,miss_streak,source_rate_hz,host_samples,host_p99_ms,consumer_p99_ms,consumer_max_ms,tracking_frames,tracking_median_work_ms,node_quality_errors,directory,arrived_frames,published_frames,missing_before_inference,missing_before_publish,missing_after_publish
+1,idle,cpu,CPUExecutionProvider,,4,240,240,0,0,0,0,0,29.99969797458879,240,0.4262545,4.0501878,6.888037,0,,[],round-1-idle-cpu,240,240,0,0,0
+1,idle,openvino,OpenVINOExecutionProvider,,4,240,240,0,0,0,0,0,29.99994511390795,240,0.5849735899999996,3.80250391,6.520285,0,,[],round-1-idle-openvino,240,240,0,0,0
+1,idle,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.999029653144106,240,0.4319939,3.5106716799999997,4.163689,0,,[],round-1-idle-tensorrt,240,240,0,0,0
+1,tracking,cpu,CPUExecutionProvider,,4,240,238,2,0,0,2,1,30.000001746025205,238,0.4301519,8.846977979999998,9.93034,239,7.321242,"[""3 estimated camera frame(s) were dropped (0.880%; tolerance 0.500%)""]",round-1-tracking-cpu,238,238,2,0,0
+1,tracking,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,30.00012028667476,239,1.4981053200000018,6.358560160000001,6.641082,238,6.404015,[],round-1-tracking-openvino,239,239,1,0,0
+1,tracking,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.998381825781358,240,0.4540378,5.714275779999999,5.883065,239,6.3625,[],round-1-tracking-tensorrt,240,240,0,0,0
+2,tracking,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.998938876027854,240,0.45689190999999996,5.793720489999998,5.862058,240,6.376182,[],round-2-tracking-tensorrt,240,240,0,0,0
+2,tracking,openvino,OpenVINOExecutionProvider,,4,240,238,2,0,0,2,1,30.00013550395932,238,1.11742287,6.150796399999999,6.573423,238,6.4355595,"[""2 estimated camera frame(s) were dropped (0.587%; tolerance 0.500%)""]",round-2-tracking-openvino,238,238,2,0,0
+2,tracking,cpu,CPUExecutionProvider,,4,240,239,1,0,0,1,1,30.00000615941549,239,2.1360502800000125,9.278777940000001,9.536696,239,7.129659,[],round-2-tracking-cpu,239,239,1,0,0
+2,idle,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.999596947256126,240,0.4269215,3.6303803999999995,3.807124,0,,[],round-2-idle-tensorrt,240,240,0,0,0
+2,idle,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,29.99991783160581,239,0.5859508000000003,3.8559392000000003,4.34563,0,,"[""4 estimated camera frame(s) were dropped (1.170%; tolerance 0.500%)""]",round-2-idle-openvino,239,239,1,0,0
+2,idle,cpu,CPUExecutionProvider,,4,240,240,0,0,0,0,0,29.99998095189494,240,0.42618369999999983,6.327577109999999,7.513022,0,,[],round-2-idle-cpu,240,240,0,0,0
+3,idle,cpu,CPUExecutionProvider,,4,240,239,1,0,0,1,1,30.001029517337354,239,0.4420794,6.843855160000001,7.296208,0,,[],round-3-idle-cpu,239,239,1,0,0
+3,idle,openvino,OpenVINOExecutionProvider,,4,240,240,0,0,0,0,0,30.00098958326904,240,0.8630740799999954,4.287384799999998,6.510715,0,,"[""2 estimated camera frame(s) were dropped (0.585%; tolerance 0.500%)""]",round-3-idle-openvino,240,240,0,0,0
+3,idle,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.9990668143844,240,0.43120189999999997,3.37111809,3.423242,0,,[],round-3-idle-tensorrt,240,240,0,0,0
+3,tracking,cpu,CPUExecutionProvider,,4,240,239,1,0,0,1,1,29.999019222860152,239,0.4368402,9.4868988,11.877788,238,7.1914935,"[""3 estimated camera frame(s) were dropped (0.880%; tolerance 0.500%)""]",round-3-tracking-cpu,239,239,1,0,0
+3,tracking,openvino,OpenVINOExecutionProvider,,4,240,240,0,0,0,0,0,30.000009736823245,240,1.9081251599999922,5.8589767699999955,9.572848,240,6.5320405,[],round-3-tracking-openvino,240,240,0,0,0
+3,tracking,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.998574458955517,240,0.44114069999999994,5.623191089999997,5.790858,240,6.3424845,[],round-3-tracking-tensorrt,240,240,0,0,0
+4,tracking,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,30.000957938118585,240,0.44633999999999996,6.298130099999999,6.355415,239,6.472435,[],round-4-tracking-tensorrt,240,240,0,0,0
+4,tracking,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,30.001013139234804,239,2.6222655800000005,6.53665658,9.05645,240,6.5914005,[],round-4-tracking-openvino,239,239,1,0,0
+4,tracking,cpu,CPUExecutionProvider,,4,240,240,0,0,0,0,0,29.999993269457576,240,3.3367812899999967,9.14504601,10.285823,240,7.211708,[],round-4-tracking-cpu,240,240,0,0,0
+4,idle,tensorrt,TensorrtExecutionProvider,,4,240,239,1,0,0,1,1,29.99997786403307,239,0.4345812,3.4761816,3.491358,0,,[],round-4-idle-tensorrt,239,239,1,0,0
+4,idle,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,30.00014767855123,239,0.862347760000002,4.040035760000001,6.076733,0,,[],round-4-idle-openvino,239,239,1,0,0
+4,idle,cpu,CPUExecutionProvider,,4,240,237,3,0,0,3,1,30.001409536516217,237,0.41684015999999996,6.5138244,6.842019,0,,"[""3 estimated camera frame(s) were dropped (0.880%; tolerance 0.500%)""]",round-4-idle-cpu,237,237,3,0,0
+5,idle,cpu,CPUExecutionProvider,,4,240,77,163,0,0,163,13,30.000930955248194,77,0.46812591999999903,9.148457159999998,9.412146,0,,"[""251 estimated camera frame(s) were dropped (71.307%; tolerance 0.500%)"", ""Observed input rate 8.55 Hz was below 95% of the expected wall rate 30 Hz""]",round-5-idle-cpu,77,77,163,0,0
+5,idle,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,30.000939695960557,239,0.6696643800000007,4.652666580000001,4.898412,0,,[],round-5-idle-openvino,239,239,1,0,0
+5,idle,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,30.00005098627912,240,0.43310189999999993,3.5247387999999997,3.616031,0,,[],round-5-idle-tensorrt,240,240,0,0,0
+5,tracking,cpu,CPUExecutionProvider,,4,240,240,0,0,0,0,0,30.00096545491848,240,0.42323999999999984,9.154069099999997,10.214847,240,7.216217,[],round-5-tracking-cpu,240,240,0,0,0
+5,tracking,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,29.998469440434167,239,4.63828516000001,9.44688476000002,11.62346,239,6.500607,[],round-5-tracking-openvino,239,239,1,0,0
+5,tracking,tensorrt,TensorrtExecutionProvider,,4,240,238,2,0,0,2,1,30.000930642676497,238,0.4405378,5.8427194,6.165989,239,6.382908,"[""3 estimated camera frame(s) were dropped (0.880%; tolerance 0.500%)""]",round-5-tracking-tensorrt,238,238,2,0,0
+6,tracking,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,30.000313563528415,240,0.45593838999999997,6.231225189999997,6.433199,238,6.314135,[],round-6-tracking-tensorrt,240,240,0,0,0
+6,tracking,openvino,OpenVINOExecutionProvider,,4,240,240,0,0,0,0,0,29.99900259466796,240,1.8689569999999993,6.543485389999997,11.506367,239,6.645779,[],round-6-tracking-openvino,240,240,0,0,0
+6,tracking,cpu,CPUExecutionProvider,,4,240,240,0,0,0,0,0,30.001539427944536,240,0.437791,8.5013929,9.646635,239,7.236297,[],round-6-tracking-cpu,240,240,0,0,0
+6,idle,tensorrt,TensorrtExecutionProvider,,4,240,240,0,0,0,0,0,29.999045196916462,240,0.4350506999999999,3.4198967000000002,3.753624,0,,[],round-6-idle-tensorrt,240,240,0,0,0
+6,idle,openvino,OpenVINOExecutionProvider,,4,240,239,1,0,0,1,1,30.000447418388156,239,2.188221500000007,4.695725880000007,6.180264,0,,[],round-6-idle-openvino,239,239,1,0,0
+6,idle,cpu,CPUExecutionProvider,,4,240,240,0,0,0,0,0,29.999954915967333,240,0.41959229,6.35327349,7.066771,0,,[],round-6-idle-cpu,240,240,0,0,0
