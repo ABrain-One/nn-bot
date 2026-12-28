@@ -100,7 +100,6 @@ NVIDIA_TF32_OVERRIDE=0 taskset -c 0-3 _work/venv-tensorrt/bin/python -m ab.bot.r
     --threads 4 --first-scored-frame 121 --output nn-bot-results/bagnet-tf32-off-replay
 ```
 
-The [analysis command](../../../README.md#analyze-paired-rounds-and-delivery)
-can reproduce the paired report using this archive alone. The complete raw
-traces, timing reports, launch commands and logs remain in the local
+The [trace bundle](traces.zip) supports [offline rescoring](../../held-out-replay/README.md).
+The complete timing reports, launch commands and logs remain in the local
 `nn-bot-results/bagnet-tf32-off-2026-12-27/session-46y9kczw/replay/` directory.

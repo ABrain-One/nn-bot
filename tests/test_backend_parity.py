@@ -104,14 +104,15 @@ def test_parity_rejects_an_unexpected_provider(parity, tmp_path):
         parity.compare_backend("openvino", output, reference, {"cifar10": [0]})
 
 
-@pytest.mark.parametrize("filename, tensorrt_column", [
-    ("report.json", "tensorrt_default"),
-    ("tf32-disabled.json", "tensorrt_tf32_disabled"),
+@pytest.mark.parametrize("architecture, filename, scores, tensorrt_column", [
+    ("BagNet", "report.json", "logits.csv", "tensorrt_default"),
+    ("BagNet", "tf32-disabled.json", "logits.csv", "tensorrt_tf32_disabled"),
+    ("AirNet", "tf32-disabled.json", "tf32-disabled-logits.csv", "tensorrt"),
 ])
-def test_archived_bagnet_logits_reproduce_each_group(parity, filename, tensorrt_column):
-    archive = Path(__file__).resolve().parents[1] / "stats" / "BagNet" / "backend-parity"
+def test_archived_logits_reproduce_each_group(parity, architecture, filename, scores, tensorrt_column):
+    archive = Path(__file__).resolve().parents[1] / "stats" / architecture / "backend-parity"
     report = json.loads((archive / filename).read_text())
-    with (archive / "logits.csv").open(newline="") as stream:
+    with (archive / scores).open(newline="") as stream:
         rows = list(csv.DictReader(stream))
     samples = report["protocol"]["sample_indices_zero_based"]
     assert [(r["group"], int(r["sample_index"]), int(r["class_index"])) for r in rows] == [

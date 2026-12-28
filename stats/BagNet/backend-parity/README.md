@@ -45,7 +45,7 @@ each precision policy. The following test uses the saved scores to
 recompute every group in both reports.
 
 ```bash
-.venv/bin/python -m pytest -q tests/test_backend_parity.py -k archived_bagnet
+.venv/bin/python -m pytest -q tests/test_backend_parity.py -k archived_logits
 ```
 
 ## Reproduce both checks

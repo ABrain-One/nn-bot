@@ -29,6 +29,28 @@ agreement. Its largest absolute logit difference was 0.0000162. We kept
 the default CUDA result above and recorded the follow-up separately.
 [CUDA provider documentation](https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html) · [Diagnostic results](cuda-tf32-disabled.json)
 
+## Both replay clips with TF32 disabled
+
+On 28 December 2026 we repeated the check using the same sample indices
+as [BagNet](../../BagNet/backend-parity/README.md). We added 24 frames from
+the [street clip](../../BagNet/three-backend-delivery/clip-provenance.json)
+and set `NVIDIA_TF32_OVERRIDE=0` before starting all workers. The original
+124 input tensors and PyTorch reference outputs matched the first run
+exactly. Other processes were using the GPU. This check measured output
+agreement only.
+
+| Backend | All logits within tolerance | Top-1 agreement | Maximum absolute error |
+| --- | ---: | ---: | ---: |
+| CPU | 148/148 | 148/148 | 0.00001717 |
+| OpenVINO CPU | 148/148 | 148/148 | 0.00002480 |
+| CUDA | 148/148 | 148/148 | 0.00001621 |
+| TensorRT | 148/148 | 148/148 | 0.00001717 |
+
+The [report](tf32-disabled.json) identifies the files, samples and versions.
+The [logits](tf32-disabled-logits.csv) preserve one FP32 score per output
+class, input and backend. To check the saved results without a GPU, run
+`python -m pytest -q tests/test_backend_parity.py -k archived_logits`.
+
 ## Reproduce the comparison
 
 Set up the [inference environments](../../../README.md#setup) and
@@ -52,6 +74,11 @@ export PYTHONPATH="$PWD:$PWD/../nn-dataset${PYTHONPATH:+:$PYTHONPATH}"
 
 The command saves the input tensors and logits beside `report.json`. It
 exits with status 1 when any backend misses the numerical or top-1 check.
+For the two-clip run, use `vtest.avi` as `VIDEO`, prefix the command with
+`NVIDIA_TF32_OVERRIDE=0`, add a second
+`--video _work/delivery-under-load/street-traffic/street-traffic-768x576.avi`
+and use a new output directory.
+
 To reproduce the CUDA diagnostic, use the saved tensors with the same CUDA
 environment and the TF32 override.
 

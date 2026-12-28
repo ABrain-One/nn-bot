@@ -7,7 +7,6 @@ from contextlib import contextmanager
 import csv
 from io import StringIO
 import json
-from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -92,9 +91,6 @@ def _validate_session(campaign, runs, design):
             or run["missing"] + run["late"] != run["deadline_misses"]
         ):
             raise ValueError(f"{campaign}: trial counts or thread settings differ from protocol")
-        for field in ("host_p99_ms", "consumer_p99_ms"):
-            if run[field] is None or not isfinite(run[field]) or run[field] < 0:
-                raise ValueError(f"{campaign}: invalid {field} for selection analysis")
 
 
 def compare_independent_sessions(campaigns):

@@ -47,5 +47,6 @@ the input hashes and execution settings. The GPU monitor took 194 samples
 approximately five seconds apart and identified no unrelated GPU compute
 processes. [GPU samples](gpu-state.jsonl)
 
-The raw frame traces, ROS reports, logs, and commands are in the local
+The [trace bundle](traces.zip) supports [offline rescoring](../../held-out-replay/README.md).
+The complete ROS reports, logs, and commands are in the local
 `nn-bot-results/airnet-four-backend-ZK0Wga/replay/` run directory.

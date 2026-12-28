@@ -57,8 +57,28 @@ Each such trial missed at least 3 of 240 frames.
 
 Latency percentiles can hide missing frames. Each study covers one
 workstation session, leaving the general advantage of either selection
-rule unresolved. The [crossover pilots](stats/model-clip-crossover/pilot-2026-12-26/README.md)
-ran under shared GPU load and establish compatibility only.
+rule unresolved. Both models passed the numerical checks on both clips
+with TF32 disabled. The [controlled crossover](stats/model-clip-crossover/README.md)
+still requires a workstation free of other GPU jobs.
+
+### Reproduce the replay studies offline
+
+The [held-out results](stats/held-out-replay/README.md) include frame
+traces, timing samples and checksums for all 120 trials. In the CPU
+environment, run the following command from a checkout. Add `--plot`
+with Matplotlib installed to regenerate the figures.
+
+```bash
+python -m scripts.reproduce_replays --output nn-bot-results/rebuilt
+```
+
+The command recomputes calibration and holdout results without running ROS
+or inference. See the [trial figure](stats/held-out-replay/held-out-trials.svg)
+for all 60 held-out trials. For a new campaign, use
+`python -m scripts.archive_replay RAW_REPLAY_DIR --output NEW_DIR --include-traces`.
+This verifies the trial scores and checks `gpu-state.jsonl` if present
+beside the replay directory. A missing monitor log leaves GPU isolation
+unverified.
 
 ### Other runs
 
@@ -1152,10 +1172,10 @@ independently collected holdout blocks with prespecified frame counts.
 If rounds 4–5 share one session and 6–7 another, record the grouping in
 `protocol.json` as `"independent_holdout_blocks": [[4, 5], [6, 7]]`.
 Each held-out round must appear exactly once. With no declaration, the
-report gives the observed difference and withholds its interval. The
+report gives observed differences and withholds both intervals. The
 secondary order-statistic interval estimates the **median round difference**
-under independent rounds with a common population median. Six independent
-pairs suffice for a finite 95% median interval. Increasing
+under independent rounds with a common population median. It requires
+at least six pairs, each declared as its own independent block. Increasing
 `--holdout-rounds` alone cannot establish independence.
 [Median interval method](https://mathweb.ucsd.edu/~eariasca/index_files/principles_of_statistical_analysis_free_v1.0.pdf#page=245)
 

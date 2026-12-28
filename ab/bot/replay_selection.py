@@ -4,6 +4,7 @@ import argparse
 from collections import defaultdict
 from itertools import product
 import json
+from math import isfinite
 from pathlib import Path
 from statistics import median
 
@@ -27,6 +28,12 @@ def compare_selectors(runs, calibration_rounds, holdout_rounds):
         key = (config, round_number, condition)
         if key in coverage:
             raise ValueError(f"Duplicate replay: {key}")
+        for field in ("host_p99_ms", "consumer_p99_ms"):
+            value = run.get(field)
+            if type(value) not in (int, float) or not isfinite(value) or value < 0:
+                raise ValueError(f"Invalid {field} for {key}. Report delivery separately without selection.")
+        if run["missing"] == run["frames"]:
+            raise ValueError(f"No receipts for {key}. Subscriber p99 is undefined.")
         coverage.add(key)
         conditions.add(condition)
         runs_by_config[config].append(run)

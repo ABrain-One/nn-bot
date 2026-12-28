@@ -1,0 +1,4 @@
+campaign,held_out_trials,frames,deadline_ms,both_p99_within_deadline,of_these_below_99_percent_on_time,max_scheduling_lateness_ms,min_tracking_fraction,inference_choice,deadline_choice,tracking_difference_pp
+four-backend-delivery,24,5760,33.0,24,4,2.20527,0.8208333333333333,tensorrt,tensorrt,0.0
+three-backend-delivery,18,4320,33.0,18,1,1.663752,0.9916666666666667,cpu,tensorrt,0.0
+tf32-off-delivery,18,4320,33.0,18,2,1.576553,0.9916666666666667,cpu,tensorrt,-0.2777777777777778

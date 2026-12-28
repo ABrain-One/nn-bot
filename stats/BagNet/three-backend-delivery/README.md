@@ -59,5 +59,6 @@ results. [Protocol](protocol.json) records the inputs and execution settings.
 The GPU monitor took 160 samples and identified no unrelated GPU compute
 processes. [GPU samples](gpu-state.jsonl)
 
-The raw frame traces, ROS reports, logs, and commands are in the local
+The [trace bundle](traces.zip) supports [offline rescoring](../../held-out-replay/README.md).
+The complete ROS reports, logs, and commands are in the local
 `nn-bot-results/bagnet-street-transfer-FUWqU8/replay/` run directory.

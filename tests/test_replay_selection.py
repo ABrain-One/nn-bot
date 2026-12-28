@@ -8,6 +8,20 @@ import pytest
 from ab.bot.replay_selection import compare_selectors
 
 
+@pytest.mark.parametrize("field, value", [
+    ("consumer_p99_ms", None), ("host_p99_ms", float("nan")), ("consumer_p99_ms", -1),
+])
+def test_missing_timings_prevent_ranking(field, value):
+    row = {
+        "variant": "cpu", "threads": 4, "round": 1, "condition": "tracking",
+        "frames": 240, "missing": 1, "host_p99_ms": 3.2, "consumer_p99_ms": 4,
+    }
+    with pytest.raises(ValueError, match="Report delivery separately"):
+        compare_selectors([{**row, field: value}], [1], [2])
+    with pytest.raises(ValueError, match="No receipts"):
+        compare_selectors([{**row, "missing": 240, "consumer_p99_ms": 0}], [1], [2])
+
+
 def test_selection_uses_only_calibration_and_counts_missing_and_late_on_holdout():
     def run(variant, round_number, host_p99, missing, late):
         return {

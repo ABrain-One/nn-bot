@@ -1,0 +1,17 @@
+round,condition,variant,frames,received,missing,late,deadline_misses,missing_before_inference,miss_streak,consumer_p99_ms,inference_timing_report
+1,idle,openvino,240,240,0,0,0,0,0,10.484818599999999,available
+1,idle,tensorrt,240,240,0,0,0,0,0,4.1251620099999995,available
+1,tracking,openvino,240,240,0,0,0,0,0,15.161093049999987,available
+1,tracking,tensorrt,240,240,0,0,0,0,0,6.4002858,available
+2,tracking,tensorrt,240,237,3,0,3,3,1,6.702490879999999,available
+2,tracking,openvino,240,240,0,0,0,0,0,14.476284679999994,available
+2,idle,tensorrt,240,239,1,0,1,1,1,4.24387158,available
+2,idle,openvino,240,237,3,0,3,3,1,10.072523759999996,available
+3,idle,openvino,240,239,1,0,1,1,1,10.21457758,available
+3,idle,tensorrt,240,239,1,0,1,1,1,4.16667278,available
+3,tracking,openvino,240,240,0,0,0,0,0,14.5281156,available
+3,tracking,tensorrt,240,240,0,0,0,0,0,6.522882189999999,available
+4,tracking,tensorrt,240,239,1,0,1,1,1,6.3028702,available
+4,tracking,openvino,240,240,0,0,0,0,0,14.675813980000001,available
+4,idle,tensorrt,240,238,2,0,2,2,1,3.8393857999999996,available
+4,idle,openvino,240,96,144,0,144,144,12,11.924270899999986,missing

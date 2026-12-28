@@ -1,0 +1,26 @@
+{
+  "source_frames": 240,
+  "observed_source_rate_hz": 29.99994901514941,
+  "received_frames": 96,
+  "missing_frames": 144,
+  "late_received_frames": 0,
+  "deadline_missed_frames": 144,
+  "max_consecutive_missed_frames": 12,
+  "deadline_ns": 33000000,
+  "camera_to_consumer_latency_ns": {
+    "avg": 7516025.6875,
+    "median": 7186634.0,
+    "p95": 10317593.75,
+    "p99": 11924270.899999985,
+    "min": 6135416.0,
+    "max": 16779662.0,
+    "std": 1451124.1587953838
+  },
+  "inference_stages": {
+    "arrived_frames": 96,
+    "published_frames": 96,
+    "missing_before_inference": 144,
+    "missing_before_publish": 0,
+    "missing_after_publish": 0
+  }
+}

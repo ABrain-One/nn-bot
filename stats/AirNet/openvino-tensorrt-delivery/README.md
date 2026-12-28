@@ -25,12 +25,12 @@ fewer deadlines with the tracker on. All 11 held-out misses occurred in the
 final round, and the missing frames never reached the inference callback.
 
 All 24 GPU preflights passed. The monitor recorded 104 samples and observed
-no outside GPU compute processes. An earlier attempt ended in round 4 after
-one OpenVINO trial lost 144 of 240 scored frames before the inference
-callback. It produced no inference timing report. The table comes from the
-fresh, complete rerun. These results cover recorded input with a workstation
-tracking workload. Physical-robot delivery and model accuracy remain separate
-tests.
+no outside GPU compute processes. An [earlier attempt](failed-attempt/README.md)
+ended in round 4 after an idle OpenVINO trial lost 144 of 240 scored frames
+before the inference callback. It produced no inference timing report.
+The table covers only the fresh, complete rerun. These results cover recorded
+input with a workstation tracking workload. Physical-robot delivery and
+model accuracy remain separate tests.
 
 [Protocol](protocol.json) records the inputs, hashes, versions, and trial
 order. Checkout paths are relative to the repo and `$OPENVINO_PYTHON` stands for

@@ -1,0 +1,15 @@
+{
+  "started_utc": "2026-12-28T22:03:24.691807+00:00",
+  "cpu": "AMD Ryzen 7 7800X3D 8-Core Processor",
+  "ros_distribution": "humble",
+  "rmw_implementation": "rmw_fastrtps_cpp",
+  "domain": 130,
+  "pair_order": [
+    "bagnet-street",
+    "airnet-vtest",
+    "airnet-street",
+    "bagnet-vtest"
+  ],
+  "pilot": false,
+  "completed": []
+}

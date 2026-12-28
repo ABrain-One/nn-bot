@@ -69,12 +69,24 @@ def test_median_interval_uses_central_order_statistics(count, lower, upper, cove
         for run in (_run(INFERENCE, round_number, misses=delta), _run(DEADLINE, round_number))
     ]
 
-    report = compare_paired_rounds(runs, rounds, INFERENCE, DEADLINE)
+    report = compare_paired_rounds(
+        runs, rounds, INFERENCE, DEADLINE, independent_holdout_blocks=[[r] for r in rounds],
+    )
 
     assert report["by_condition"]["idle"]["effects"]["deadline_miss_rate_pp"]["confidence_interval"] == {
         "status": "available", "target_coverage": 0.95,
         "lower": lower, "upper": upper, "coverage": coverage,
     }
+
+
+def test_six_consecutive_rounds_do_not_automatically_yield_a_median_interval():
+    rounds = range(4, 10)
+    runs = [_run(choice, number) for number in rounds for choice in (INFERENCE, DEADLINE)]
+    report = compare_paired_rounds(runs, rounds, INFERENCE, DEADLINE)
+    for metric in report["by_condition"]["idle"]["effects"].values():
+        assert metric["confidence_interval"] == {
+            "status": "independence_not_declared", "target_coverage": 0.95,
+        }
 
 
 def test_identical_choice_reports_structural_equality():

@@ -9,7 +9,7 @@ CONFIDENCE_LEVEL = 0.95
 METRICS = ("deadline_miss_rate_pp", "inference_p99_ms", "subscriber_p99_ms")
 
 
-def _median_confidence_interval(values):
+def _median_confidence_interval(values, *, independent):
     """Find the narrowest central order-statistic interval with enough coverage.
 
     Independent rounds within a condition must share a population median.
@@ -29,6 +29,8 @@ def _median_confidence_interval(values):
         coverage = 1 - 2 * tail_outcomes / outcomes
         if coverage < CONFIDENCE_LEVEL:
             break
+        if not independent:
+            return {"status": "independence_not_declared", "target_coverage": CONFIDENCE_LEVEL}
         interval = {
             "status": "available",
             "target_coverage": CONFIDENCE_LEVEL,
@@ -139,7 +141,7 @@ def compare_paired_rounds(
 
     ``paired_rounds`` records both measurements and their difference in each
     held-out round. ``effects`` summarizes the observed round differences and,
-    with enough rounds, gives intervals for their population medians.
+    with enough explicitly independent rounds, gives intervals for their population medians.
     ``pooled_deadline_miss_difference_pp`` compares the two frame-weighted
     rates across all held-out rounds in a condition, conditional on the
     calibration choices. The pooled interval requires explicit independent
@@ -218,7 +220,7 @@ def compare_paired_rounds(
                 "observed_range": [values[0], values[-1]],
                 "confidence_interval": (
                     {"status": median_status, "target_coverage": CONFIDENCE_LEVEL}
-                    if median_status else _median_confidence_interval(values)
+                    if median_status else _median_confidence_interval(values, independent=blocks is not None)
                 ),
             }
         pooled = _fixed_choice_effect(paired_rounds, blocks, same_configuration)
