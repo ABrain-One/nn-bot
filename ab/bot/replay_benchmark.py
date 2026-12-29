@@ -1,9 +1,10 @@
 """Replay one video and count which ROS 2 results reach the subscriber on time."""
 
 import argparse
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import ExitStack
 import hashlib
+from itertools import product
 import json
 import os
 from pathlib import Path
@@ -19,6 +20,7 @@ import onnxruntime as ort
 from ab.bot.demo import ros_command, start_process, wait_for
 from ab.bot.frame_trace import read_observations, summarize_frames
 from ab.bot.inference import model_preprocessing
+from ab.bot.replay_io import read_json, write_json
 from ab.bot.replay_selection import compare_selectors
 from ab.bot.runtime import ONNX_PROVIDER_BY_MODE, TENSORRT_STARTUP_TIMEOUT_SECONDS, timing_stats
 
@@ -39,10 +41,6 @@ CONDITIONS = ("idle", "tracking")
 DEFAULT_PROVIDERS = ("cpu", "cuda")
 
 
-def write_json(path, value):
-    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
-
-
 def fingerprint(path):
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -53,8 +51,9 @@ def fingerprint(path):
 
 def score_run(
     run, round_number, condition, provider, threads, replay_frames=REPLAY_FRAMES,
-    *, first_scored_frame=FIRST_SCORED_FRAME, cuda_tf32=None, variant=None,
+    *, first_scored_frame=FIRST_SCORED_FRAME, cuda_tf32=None, variant=None, verify_only=False,
 ):
+    """Score a live trial or verify its existing delivery summary without writing."""
     source = list(read_observations(run / "source.jsonl"))
     if [row["frame_number"] for row in source] != list(range(1, replay_frames + 1)):
         raise ValueError(f"{run}: source log must contain all {replay_frames} frames in order")
@@ -65,14 +64,20 @@ def score_run(
     summary = summarize_frames(
         window, subscriber, round(DEADLINE_MS * 1_000_000), inference_rows=inference,
     )
-    write_json(run / "replay-to-subscriber.json", summary)
+    summary_path = run / "replay-to-subscriber.json"
+    if verify_only:
+        if summary != read_json(summary_path):
+            raise ValueError(f"{run}: delivery summary differs from traces")
+    else:
+        write_json(summary_path, summary)
     if not 0.99 * CAMERA_RATE <= summary["observed_source_rate_hz"] <= 1.01 * CAMERA_RATE:
         raise ValueError(f"{run}: expected a replay rate within 1% of {CAMERA_RATE} Hz")
     ros_reports = list(run.glob("*/robot_*.json"))
     if len(ros_reports) != 1:
         raise ValueError(f"{run}: expected one timing report after replay")
-    ros_report, = ros_reports
-    report = json.loads(ros_report.read_text(encoding="utf-8"))
+    report = read_json(ros_reports[0])
+    if verify_only and report["run_complete"] is not True:
+        raise ValueError(f"{ros_reports[0]}: incomplete timing report")
     active = report["onnxruntime_active_providers"]
     expected = ONNX_PROVIDER_BY_MODE[provider]
     if report["onnxruntime_execution_mode"] != provider or active[:1] != [expected]:
@@ -87,10 +92,7 @@ def score_run(
 
     keys = {tuple(row["frame_key"]) for row in window}
     window_stamps = {key[1] for key in keys}
-    publish_stamps = {
-        row["frame_key"][1] for row in inference
-        if row["stage"] == "publish"
-    }
+    publish_stamps = {row["frame_key"][1] for row in inference if row["stage"] == "publish"}
     observed = report["frame_observations"]
     host_samples = report["onnxruntime_latency_ns"]["samples"]
     if len(host_samples) != len(observed) or not observed:
@@ -210,8 +212,8 @@ def run_replay(
     )
     write_json(run / "result.json", record)
     print(
-        f"{run.name}: inference p99 {record['host_p99_ms']:.3f} ms, "
-        f"{record['deadline_misses']}/{record['frames']} deadline misses",
+        f"{run.name:<32}  Inference p99 {record['host_p99_ms']:8.3f} ms  "
+        f"Deadline misses {record['deadline_misses']:3}/{record['frames']}",
         flush=True,
     )
     return record
@@ -219,22 +221,20 @@ def run_replay(
 
 def compare(runs, *, holdout_rounds=HOLDOUT):
     report = compare_selectors(runs, CALIBRATION, holdout_rounds)
-    holdout = set(report["holdout_rounds"])
-    held_out = [row for row in runs if row["round"] in holdout]
-    matches = sorted({(row["condition"], row["variant"]) for row in held_out})
+    groups = defaultdict(list)
+    for row in runs:
+        if row["round"] in report["holdout_rounds"]:
+            groups[row["condition"], row["variant"]].append(row)
+
+    counts = ("frames", "missing", "late", "duplicates", "deadline_misses")
     report["all_candidates_on_holdout"] = []
-    for condition, provider in matches:
-        rows = [r for r in held_out if r["condition"] == condition and r["variant"] == provider]
+    for (condition, provider), rows in sorted(groups.items()):
         report["all_candidates_on_holdout"].append({
             "variant": provider,
             "condition": condition,
             "onnxruntime_cuda_tf32": rows[0].get("onnxruntime_cuda_tf32"),
             "runs": len(rows),
-            "frames": sum(r["frames"] for r in rows),
-            "missing": sum(r["missing"] for r in rows),
-            "late": sum(r["late"] for r in rows),
-            "duplicates": sum(r["duplicates"] for r in rows),
-            "deadline_misses": sum(r["deadline_misses"] for r in rows),
+            **{field: sum(row[field] for row in rows) for field in counts},
             "median_host_p99_ms": median(r["host_p99_ms"] for r in rows),
             "median_consumer_p99_ms": median(r["consumer_p99_ms"] for r in rows),
             "max_consumer_ms": max(r["consumer_max_ms"] for r in rows),
@@ -243,18 +243,12 @@ def compare(runs, *, holdout_rounds=HOLDOUT):
 
 
 def compare_cuda_tf32(runs):
-    results = []
-    for run in runs:
-        results.append({
-            "condition": run["condition"],
-            "onnxruntime_cuda_tf32": run["onnxruntime_cuda_tf32"],
-            "frames": run["frames"],
-            "deadline_misses": run["deadline_misses"],
-            "deadline_miss_rate": run["deadline_misses"] / run["frames"],
-            "host_p99_ms": run["host_p99_ms"],
-            "consumer_p99_ms": run["consumer_p99_ms"],
-            "directory": run["directory"],
-        })
+    fields = ("condition", "onnxruntime_cuda_tf32", "frames", "deadline_misses")
+    results = [{
+        **{key: run[key] for key in fields},
+        "deadline_miss_rate": run["deadline_misses"] / run["frames"],
+        **{key: run[key] for key in ("host_p99_ms", "consumer_p99_ms", "directory")},
+    } for run in runs]
     return {"deadline_ms": DEADLINE_MS, "trials": results}
 
 
@@ -265,7 +259,7 @@ def describe_failed_trial(run, round_number, condition, variant, error):
     }
     trace_path = run / "replay-to-subscriber.json"
     if trace_path.is_file():
-        trace = json.loads(trace_path.read_text(encoding="utf-8"))
+        trace = read_json(trace_path)
         failure["delivery"] = {
             key: trace[key] for key in (
                 "source_frames", "received_frames", "missing_frames", "late_received_frames",
@@ -326,7 +320,7 @@ def replay_plan(providers, cuda_tf32, rounds, *, compare_cuda_tf32):
             provider: {"provider": provider, "cuda_tf32": cuda_tf32 if provider == "cuda" else None}
             for provider in providers
         }
-        trials = tuple((condition, provider) for condition in CONDITIONS for provider in providers)
+        trials = tuple(product(CONDITIONS, providers))
 
     schedule = [
         (round_number, condition, variant)
@@ -341,38 +335,24 @@ def main():
     parser.add_argument("--video", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--preprocessing-manifest", type=Path)
-    parser.add_argument(
-        "--output", type=Path, required=True, help="New directory for the run reports and traces",
-    )
-    parser.add_argument("--threads", type=int, default=4)
-    parser.add_argument(
-        "--first-scored-frame", type=int, default=FIRST_SCORED_FRAME,
-        help="First source frame in the 240-frame scoring window (default: 61)",
-    )
-    parser.add_argument(
-        "--pilot", action="store_true", help="Run one round without calibration or holdout analysis",
-    )
-    parser.add_argument(
-        "--holdout-rounds", type=int, metavar="N",
-        help=f"Number of holdout rounds after calibration (default: {len(HOLDOUT)})",
-    )
-    parser.add_argument(
-        "--providers", nargs="+", choices=tuple(ONNX_PROVIDER_BY_MODE),
-        help="Two or more strict backends to compare (default: cpu cuda)",
-    )
+    parser.add_argument("--output", type=Path, required=True, help="New directory for reports and traces")
+    parser.add_argument("--threads", type=int, default=4, help="ONNX threads per trial (default: %(default)s)")
+    parser.add_argument("--first-scored-frame", type=int, default=FIRST_SCORED_FRAME, metavar="N",
+                        help=f"Start of the {SCORED_FRAME_COUNT}-frame window (default: %(default)s)")
+    parser.add_argument("--pilot", action="store_true", help="Run one round without calibration or holdout")
+    parser.add_argument("--holdout-rounds", type=int, metavar="N",
+                        help=f"Holdout rounds after calibration (default: {len(HOLDOUT)})")
+    parser.add_argument("--providers", nargs="+", choices=tuple(ONNX_PROVIDER_BY_MODE), metavar="BACKEND",
+                        help=f"Select at least two of {', '.join(ONNX_PROVIDER_BY_MODE)} "
+                             f"(default: {' '.join(DEFAULT_PROVIDERS)})")
     parser.add_argument(
         "--provider-python", nargs=2, action="append", default=[], metavar=("BACKEND", "PYTHON"),
-        help="Run a backend's inference node with the Python executable from its virtual environment",
+        help="Python executable for a backend (repeatable)",
     )
     precision = parser.add_mutually_exclusive_group()
-    precision.add_argument(
-        "--cuda-tf32", choices=("on", "off"),
-        help="Set TF32 for all CUDA trials",
-    )
-    precision.add_argument(
-        "--compare-cuda-tf32", action="store_true",
-        help="Run one CUDA round with TF32 on and off, both at idle and under tracking load",
-    )
+    precision.add_argument("--cuda-tf32", choices=("on", "off"), help="Set TF32 for all CUDA trials")
+    precision.add_argument("--compare-cuda-tf32", action="store_true",
+                           help="Compare CUDA with TF32 on and off in one round at idle and under tracking load")
     args = parser.parse_args()
     if args.threads < 1:
         parser.error("--threads must be positive")

@@ -1,6 +1,7 @@
 """Replay both models on both clips with the TensorRT Python from the setup guide."""
 
 import argparse
+from contextlib import suppress
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -15,21 +16,22 @@ ROOT = Path(__file__).resolve().parents[1]
 PAIRS = (("BagNet", "street"), ("AirNet", "vtest"), ("AirNet", "street"), ("BagNet", "vtest"))
 CLIPS = {"street": "street-traffic/street-traffic-768x576.avi", "vtest": "vtest.avi"}
 PROVIDERS = ("cpu", "openvino", "tensorrt")
+RMW = "rmw_fastrtps_cpp"
+GPU_QUERY = "--query-gpu=index,name,driver_version,utilization.gpu,memory.used,temperature.gpu"
 
 
 def parity_inputs(model, clip):
     report = ROOT / "stats" / model / "backend-parity/tf32-disabled.json"
-    parity = json.loads(report.read_text(encoding="utf-8"))
-    if (
-        parity["protocol"]["architecture"] != model
-        or parity["protocol"]["nvidia_tf32_override"] != "0"
-        or not all(parity["backends"][name]["passed"] is True for name in PROVIDERS)
-    ):
+    parity = json.loads(report.read_bytes())
+    protocol = parity["protocol"]
+    passed = all(parity["backends"][name]["passed"] is True for name in PROVIDERS)
+    if protocol["architecture"] != model or protocol["nvidia_tf32_override"] != "0" or not passed:
         raise ValueError(f"{report}: expected numerical agreement with TF32 disabled")
+    inputs = parity["inputs"]
     return {
-        "model": parity["inputs"]["model"]["sha256"],
-        "preprocessing_manifest": parity["inputs"]["preprocessing"]["sha256"],
-        "video": parity["inputs"][f"video_{Path(CLIPS[clip]).stem}"]["sha256"],
+        "model": inputs["model"]["sha256"],
+        "preprocessing_manifest": inputs["preprocessing"]["sha256"],
+        "video": inputs[f"video_{Path(CLIPS[clip]).stem}"]["sha256"],
     }
 
 
@@ -40,9 +42,8 @@ def validated_pairs(reverse):
         expected = parity_inputs(model, clip)
         onnx = ROOT / "_work/onnx/cifar-10" / f"{model}.onnx"
         video = ROOT / "_work/delivery-under-load" / CLIPS[clip]
-        for key, path in (
-            ("model", onnx), ("preprocessing_manifest", onnx.with_suffix(".preprocess.json")), ("video", video),
-        ):
+        files = {"model": onnx, "preprocessing_manifest": onnx.with_suffix(".preprocess.json"), "video": video}
+        for key, path in files.items():
             if hashlib.sha256(path.read_bytes()).hexdigest() != expected[key]:
                 raise ValueError(f"{path}: SHA-256 differs from the {model} output check")
         pairs[f"{model.lower()}-{clip}"] = (onnx, video)
@@ -50,19 +51,15 @@ def validated_pairs(reverse):
 
 
 def gpu_query(query):
-    return subprocess.check_output(
-        ["nvidia-smi", query, "--format=csv,noheader,nounits"],
-        text=True, timeout=5, stderr=subprocess.DEVNULL,
-    ).splitlines()
+    command = ["nvidia-smi", query, "--format=csv,noheader,nounits"]
+    return subprocess.check_output(command, text=True, timeout=5, stderr=subprocess.DEVNULL).splitlines()
 
 
 def check_gpu(stream, session=None):
     """Log process membership only. Missing monitor data invalidate this attempt."""
     sample = {"utc": datetime.now(timezone.utc).isoformat(), "compute_processes": []}
     try:
-        sample["gpu"] = gpu_query(
-            "--query-gpu=index,name,driver_version,utilization.gpu,memory.used,temperature.gpu"
-        )
+        sample["gpu"] = gpu_query(GPU_QUERY)
         for line in gpu_query("--query-compute-apps=pid"):
             try:
                 member = os.getsid(int(line)) == session
@@ -89,9 +86,9 @@ def run_pair(folder, model, video, args):
     ]
     if args.pilot:
         command.append("--pilot")
-    env = dict(os.environ, ROS_DOMAIN_ID=str(args.domain), ROS_LOCALHOST_ONLY="1",
-               RMW_IMPLEMENTATION="rmw_fastrtps_cpp", ROS_LOG_DIR=str(folder / "ros-log"),
-               NVIDIA_TF32_OVERRIDE="0")
+    env = os.environ.copy()
+    env.update(ROS_DOMAIN_ID=str(args.domain), ROS_LOCALHOST_ONLY="1", RMW_IMPLEMENTATION=RMW,
+               ROS_LOG_DIR=str(folder / "ros-log"), NVIDIA_TF32_OVERRIDE="0")
     with (folder / "gpu-state.jsonl").open("x") as gpu, (folder / "campaign.log").open("x") as log:
         check_gpu(gpu)
         process = subprocess.Popen(
@@ -100,10 +97,8 @@ def run_pair(folder, model, video, args):
         try:
             while process.poll() is None:
                 check_gpu(gpu, process.pid)
-                try:
+                with suppress(subprocess.TimeoutExpired):
                     process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    continue
         finally:
             if process.poll() is None:
                 os.killpg(process.pid, signal.SIGINT)
@@ -132,11 +127,11 @@ def main(argv=None):
         pairs = validated_pairs(args.reverse)
         output = args.output.resolve()
         output.mkdir(parents=True)
-        cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
-                    if line.startswith("model name")), None)
+        cpuinfo = Path("/proc/cpuinfo").read_text().splitlines()
+        cpu = next((line.partition(":")[2].strip() for line in cpuinfo if line.startswith("model name")), None)
         session = {
             "started_utc": datetime.now(timezone.utc).isoformat(), "cpu": cpu,
-            "ros_distribution": "humble", "rmw_implementation": "rmw_fastrtps_cpp",
+            "ros_distribution": "humble", "rmw_implementation": RMW,
             "domain": args.domain, "pair_order": list(pairs), "pilot": args.pilot, "completed": [],
         }
         manifest = output / "session.json"

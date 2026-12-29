@@ -3,15 +3,12 @@
 import argparse
 from bisect import bisect_right
 from collections import defaultdict
-from contextlib import contextmanager
 import csv
-from io import StringIO
-import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
 from .frame_trace import frame_delivery_latencies_ns, read_observations
 from .replay_effects import compare_paired_rounds, pooled_miss_effect
+from .replay_io import read_json, save_svg, staged_directory, write_json
 from .replay_selection import compare_selectors
 from .runtime import ONNX_PROVIDER_BY_MODE
 
@@ -21,14 +18,11 @@ CURVE_FIELDS = (
 )
 
 
-def _read_json(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _read_trials(campaign, protocol):
+def read_trials(campaign, protocol):
+    """Load raw results or restore numeric fields from an archived trials table."""
     table = campaign / "trials.csv"
     if not table.is_file():
-        return [_read_json(path) for path in sorted(campaign.glob("round-*/result.json"))]
+        return [read_json(path) for path in sorted(campaign.glob("round-*/result.json"))]
     with table.open(encoding="utf-8", newline="") as stream:
         rows = list(csv.DictReader(stream))
     for row in rows:
@@ -100,14 +94,14 @@ def compare_independent_sessions(campaigns):
     sessions = []
     blocks = defaultdict(list)
     for campaign in campaigns:
-        protocol = _read_json(campaign / "protocol.json")
+        protocol = read_json(campaign / "protocol.json")
         current = _session_design(protocol)
         if design is None:
             design = current
         different = [key for key in design if current[key] != design[key]]
         if different:
             raise ValueError(f"{campaign}: incompatible session settings: {', '.join(different)}")
-        runs = _read_trials(campaign, protocol)
+        runs = read_trials(campaign, protocol)
         _validate_session(campaign, runs, design)
         # A session can be supplied as raw trials or as a CSV. Check each phase
         # separately so repeating just the calibration or the holdout is visible.
@@ -156,7 +150,7 @@ def _delivery_curves(runs, traces, protocol, deadline_ns):
         raise ValueError("Invalid source scoring window in protocol.json")
     trace_protocol = traces / "protocol.json"
     if trace_protocol.is_file():
-        recorded = _read_json(trace_protocol)
+        recorded = read_json(trace_protocol)
         for field in ("scored_source_frames", "total_source_frames", "deadline_ms", "model", "video",
                       "preprocessing_manifest", "configurations", "nvidia_tf32_override", "onnx_threads"):
             if field in protocol and recorded.get(field) != protocol[field]:
@@ -200,7 +194,6 @@ def _delivery_curves(runs, traces, protocol, deadline_ns):
 
 def _write_curve_plot(path, curves, deadline_ns):
     try:
-        import matplotlib
         from matplotlib.backends.backend_svg import FigureCanvasSVG
         from matplotlib.figure import Figure
         from matplotlib.ticker import PercentFormatter
@@ -217,54 +210,39 @@ def _write_curve_plot(path, curves, deadline_ns):
     }
     known_styles = tuple(backend_styles.values())
     horizon_ms = max(points[-1][0] for points in curves.values()) / 1e6
-    with matplotlib.rc_context({"svg.hashsalt": "nn-bot-delivery", "svg.fonttype": "none"}):
-        fig = Figure(figsize=(4.5 * len(conditions), 3.8))
-        FigureCanvasSVG(fig)
-        axes = fig.subplots(1, len(conditions), sharex=True, sharey=True, squeeze=False)[0]
-        for ax, condition in zip(axes, conditions, strict=True):
-            for index, (variant, threads) in enumerate(configs):
-                points = curves[condition, variant, threads]
-                color, linestyle = backend_styles.get(variant, known_styles[index % len(known_styles)])
-                ax.step(
-                    [threshold / 1e6 for threshold, _, _ in points],
-                    [received / source for _, received, source in points],
-                    where="post", label=f"{variant} ({threads} threads)",
-                    color=color, linestyle=linestyle, linewidth=1.8,
-                )
-            ax.axvline(deadline_ns / 1e6, color="#555555", linestyle="--", linewidth=1,
-                       label=f"{deadline_ns / 1e6:g} ms deadline")
-            ax.set(title=condition.capitalize(), xlabel="Delivery threshold (ms)",
-                   xlim=(0, horizon_ms), ylim=(0, 1.02))
-            ax.yaxis.set_major_formatter(PercentFormatter(1))
-            ax.grid(axis="y", alpha=0.25)
-        axes[0].set_ylabel("Scored source frames delivered")
-        fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
-                   ncol=min(5, len(configs) + 1), frameon=False, fontsize=9)
-        fig.tight_layout(rect=(0, 0.13, 1, 1))
-        svg = StringIO()
-        fig.savefig(svg, format="svg", metadata={"Date": None})
-        path.write_text("\n".join(line.rstrip() for line in svg.getvalue().split("\n")), encoding="utf-8")
-
-
-@contextmanager
-def _stage_analysis(output):
-    if output.exists():
-        raise ValueError(f"{output}: analysis output already exists")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output.parent) as temp:
-        staged = Path(temp) / "analysis"
-        staged.mkdir()
-        yield staged
-        staged.rename(output)
+    fig = Figure(figsize=(4.5 * len(conditions), 3.8))
+    FigureCanvasSVG(fig)  # Use SVG text metrics for tight_layout as well as export.
+    axes = fig.subplots(1, len(conditions), sharex=True, sharey=True, squeeze=False)[0]
+    for ax, condition in zip(axes, conditions, strict=True):
+        for index, (variant, threads) in enumerate(configs):
+            points = curves[condition, variant, threads]
+            color, linestyle = backend_styles.get(variant, known_styles[index % len(known_styles)])
+            ax.step(
+                [threshold / 1e6 for threshold, _, _ in points],
+                [received / source for _, received, source in points],
+                where="post", label=f"{variant} ({threads} threads)",
+                color=color, linestyle=linestyle, linewidth=1.8,
+            )
+        ax.axvline(deadline_ns / 1e6, color="#555555", linestyle="--", linewidth=1,
+                   label=f"{deadline_ns / 1e6:g} ms deadline")
+        ax.set(title=condition.capitalize(), xlabel="Delivery threshold (ms)",
+               xlim=(0, horizon_ms), ylim=(0, 1.02))
+        ax.yaxis.set_major_formatter(PercentFormatter(1))
+        ax.grid(axis="y", alpha=0.25)
+    axes[0].set_ylabel("Scored source frames delivered")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center",
+               ncol=min(5, len(configs) + 1), frameon=False, fontsize=9)
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
+    save_svg(fig, path, "nn-bot-delivery")
 
 
 def analyze_campaign(campaign, output, *, traces=None, plot=False):
-    protocol = _read_json(campaign / "protocol.json")
+    protocol = read_json(campaign / "protocol.json")
     if traces is None and not (campaign / "trials.csv").is_file():
         traces = campaign
     if plot and traces is None:
         raise ValueError("--plot requires raw source and subscriber traces")
-    runs = _read_trials(campaign, protocol)
+    runs = read_trials(campaign, protocol)
     if protocol.get("configurations"):
         _validate_session(campaign, runs, protocol)
     calibration, holdout = protocol["calibration_rounds"], protocol["holdout_rounds"]
@@ -288,10 +266,8 @@ def analyze_campaign(campaign, output, *, traces=None, plot=False):
         curves = _delivery_curves(
             [run for run in runs if run["round"] in holdout], traces, protocol, deadline_ns,
         )
-    with _stage_analysis(output) as staged:
-        (staged / "paired-effects.json").write_text(
-            json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8",
-        )
+    with staged_directory(output) as staged:
+        write_json(staged / "paired-effects.json", report, allow_nan=False)
         if curves is not None:
             with (staged / "delivery-curve.csv").open("w", encoding="utf-8", newline="") as stream:
                 writer = csv.writer(stream, lineterminator="\n")
@@ -318,9 +294,8 @@ def main():
     try:
         if args.independent_session:
             report = compare_independent_sessions([args.campaign, *args.independent_session])
-            data = json.dumps(report, indent=2, allow_nan=False) + "\n"
-            with _stage_analysis(args.output) as staged:
-                (staged / "session-effects.json").write_text(data, encoding="utf-8")
+            with staged_directory(args.output) as staged:
+                write_json(staged / "session-effects.json", report, allow_nan=False)
         else:
             analyze_campaign(args.campaign, args.output, traces=args.traces, plot=args.plot)
     except (OSError, ValueError, KeyError) as error:
