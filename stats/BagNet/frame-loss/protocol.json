@@ -1,0 +1,100 @@
+{
+  "video": {
+    "path": "/home/pritamkadam/nn-bot/_work/delivery-under-load/street-traffic/street-traffic-768x576.avi",
+    "sha256": "b9d9c0c10c918cb6dc6e3bb05c54261d354217f2b217077a0c9fc1df0813ea29"
+  },
+  "model": {
+    "path": "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/BagNet.onnx",
+    "sha256": "7540d10a5085eb92a910591963efe1d9e7f979e94cdd69eb151ef25beb72f6f8"
+  },
+  "preprocessing_manifest": {
+    "path": "/home/pritamkadam/nn-bot/_work/onnx/cifar-10/BagNet.preprocess.json",
+    "sha256": "ba03dcbe41f7557e4ad5d986098054222f39afde09e07afc2acf77651090b10c"
+  },
+  "schedule": [
+    [
+      1,
+      1,
+      0
+    ],
+    [
+      1,
+      5,
+      110
+    ],
+    [
+      1,
+      1,
+      110
+    ],
+    [
+      1,
+      5,
+      0
+    ],
+    [
+      2,
+      5,
+      0
+    ],
+    [
+      2,
+      1,
+      110
+    ],
+    [
+      2,
+      5,
+      110
+    ],
+    [
+      2,
+      1,
+      0
+    ]
+  ],
+  "domain": 136,
+  "affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "platform": "Linux-6.8.0-138-generic-x86_64-with-glibc2.35",
+  "ros": "humble",
+  "rmw": "rmw_fastrtps_cpp",
+  "code": [
+    {
+      "path": "scripts/frame_loss.py",
+      "sha256": "290241af620635855a81b84663cf0feaa2588d9349de533749d390b113325b89"
+    },
+    {
+      "path": "scripts/loss_probe.py",
+      "sha256": "c333de248837182beb73c58c349f919f16ddc467fb483860e2307e5a879e257e"
+    },
+    {
+      "path": "ab/bot/port.py",
+      "sha256": "e8dee394f2b6e02fdd3799e6ebaa6ff387f8d2bf8bfe73525d3c7e6628079f34"
+    },
+    {
+      "path": "ab/bot/replay_benchmark.py",
+      "sha256": "95bd8e0bd6dfd29b1e8f883e2e24db23b833dcb25fb6edf9af72794f0a3930fa"
+    },
+    {
+      "path": "ab/bot/replay_worker.py",
+      "sha256": "22bb7bba2b17c2523dbf7fe756632db41f67f7b1f412932b988f6b1b3d77ccf1"
+    },
+    {
+      "path": "ab/bot/frame_trace.py",
+      "sha256": "74261a9c7ece615bd5020e82cba8b262d2d9c6a8a12b311272b6400f0853c0c3"
+    },
+    {
+      "path": "ab/bot/runtime.py",
+      "sha256": "0a6a0565afc7cf95d388e2e12a07ce159c107030d4274421e3869fdf037b1b78"
+    },
+    {
+      "path": "ab/bot/inference.py",
+      "sha256": "9b4405f548b65f689dbabac9f09d942284cf6ba5796c225f7c2be5baf3c3712f"
+    }
+  ]
+}

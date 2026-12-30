@@ -1034,12 +1034,12 @@ class InferenceNode(Node):
         rclpy.try_shutdown()
 
 
-def main(args=None):
+def main(args=None, *, node_factory=InferenceNode):
     rclpy.init(args=args)
     node = None
     executor = SingleThreadedExecutor()
     try:
-        node = InferenceNode()
+        node = node_factory()
         executor.add_node(node)
         try:
             executor.spin()

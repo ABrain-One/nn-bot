@@ -61,6 +61,11 @@ rule unresolved. Both models passed the numerical checks on both clips
 with TF32 disabled. The [controlled crossover](stats/model-clip-crossover/README.md)
 still requires a workstation free of other GPU jobs.
 
+In a separate [BagNet queue experiment](stats/BagNet/frame-loss/README.md),
+increasing image history depth from 1 to 5 reduced missing results during
+forced executor pauses from 64 to 5 of 96 frames. Late results rose from
+2 to 65. All eight CPU trials had thermal and GPU activity warnings.
+
 ### Reproduce the replay studies offline
 
 The [held-out results](stats/held-out-replay/README.md) include frame

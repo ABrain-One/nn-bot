@@ -146,7 +146,7 @@ def score_run(
 
 def run_replay(
     root, video, model, manifest, round_number, condition, provider, threads,
-    *, image_subscription_queue_depth=0, inference_python=None,
+    *, image_subscription_queue_depth=0, inference_python=None, inference_module="ab.bot.port",
     first_scored_frame=FIRST_SCORED_FRAME, cuda_tf32=None, variant=None,
 ):
     run = root / f"round-{round_number}-{condition}-{variant or provider}"
@@ -160,7 +160,7 @@ def run_replay(
             RESULT_TOPIC, str(run / "subscriber.jsonl"),
         ],
         "inference": ros_command(
-            "ab.bot.port", python=inference_python, model_path=model, preprocessing_manifest=manifest,
+            inference_module, python=inference_python, model_path=model, preprocessing_manifest=manifest,
             dataset="cifar-10", results_dir=run, onnx_execution_mode=provider,
             onnx_num_threads=threads, input_topic=CAMERA_TOPIC, output_topic=RESULT_TOPIC,
             ready_topic="/nn_bot_delivery/ready", trace_output_frames="true",
